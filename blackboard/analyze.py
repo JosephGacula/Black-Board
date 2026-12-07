@@ -4,52 +4,62 @@ Every function here takes a plain image array (no files, no windows), so it
 can be tested with tiny made-up images. Frames from decode.py are BGR arrays
 of shape (height, width, 3) with values from 0 to 255.
 """
-from dataclasses import dataclass
 
-import cv2
-import numpy as np
 
-# Frames wider than this are shrunk before measuring. That makes analysis much
-# faster and barely changes the averages.
+
+from dataclasses import dataclass # Used as a decorator to represent frame as a dataclass
+import cv2 # Library used to open and decode video
+import numpy as np # Library used for arrays. Each frame is an np array (grid of pixel values)
+
+# Frames wider than this are shrunk before measuring. That makes analysis much faster and barely changes the averages and analyzed metrics.
 ANALYSIS_WIDTH = 640
 
 # How much each color adds to the brightness the eye sees, using the standard
 # for HD video (Rec. 709). Green counts the most and blue the least.
-LUMA_B, LUMA_G, LUMA_R = 0.0722, 0.7152, 0.2126
+LUMA_B = 0.0722
+LUMA_G = 0.7152
+LUMA_R = 0.2126
+
+
 
 
 def _check_color_image(image):
     if image.ndim != 3 or image.shape[2] != 3 or image.size == 0:
         raise ValueError("Expected a non-empty color image (height x width x 3).")
+# ndim != 3 checks for height × width × colors
+# shape[2] != 3 checks for the amount of color channels
+
+
 
 
 def prepare(image):
-    """Shrink a frame to ANALYSIS_WIDTH pixels wide. Never enlarges it."""
+    """Shrink a frame down to ANALYSIS_WIDTH pixels wide."""
     _check_color_image(image)
-    height, width = image.shape[:2]
+    height, width = image.shape[:2] # :2 keeps only the height and width values and skips the color channels
     if width <= ANALYSIS_WIDTH:
         return image
     new_height = max(1, round(height * ANALYSIS_WIDTH / width))
-    return cv2.resize(image, (ANALYSIS_WIDTH, new_height),
-                      interpolation=cv2.INTER_AREA)
+    return cv2.resize(image, (ANALYSIS_WIDTH, new_height), interpolation=cv2.INTER_AREA) # This part shrinks the image using the frame, the newly computed shrunked height and width, and the OpenCV inter area function
 
 
-def luma(image):
+
+def luma(image): # Turns a color frame into a gray picture grid with one "brightness number" per pixel. This ranges from 0 (black) to 255 (white)
     """The brightness of every pixel, from 0 (black) to 255 (white).
 
     Returns a 2-D uint8 array. Most measurements are built on this.
     """
     _check_color_image(image)
-    blue, green, red = image[..., 0], image[..., 1], image[..., 2]
-    values = LUMA_B * blue + LUMA_G * green + LUMA_R * red
-    return np.rint(values).astype(np.uint8)
+    blue, green, red = image[..., 0], image[..., 1], image[..., 2] # Splits a picture into its 3 color layers (3 grids representing blue, green, and red)
+    values = LUMA_B * blue + LUMA_G * green + LUMA_R * red # (weighted sum) for example 
+    return np.rint(values).astype(np.uint8) # round values grid of gray pixels to whole numbers
+
 
 
 def brightness_percent(gray):
-    """Average brightness of a luma array: 0 is black, 100 is white."""
-    if gray.size == 0:
+    """Average brightness of the gray luma array: 0 is black, 100 is white."""
+    if gray.size == 0: # checks amount of elements in gray array
         raise ValueError("Cannot measure an empty image.")
-    return float(gray.mean()) / 255 * 100
+    return float(gray.mean()) / 255 * 100 # takes the average value of all the gray luma numbers, converts to float, and rescales to be out of 100 for a clean percent
 
 
 # Contrast compares the darkest and brightest of the picture, but ignores the
@@ -68,8 +78,8 @@ def contrast_percent(gray):
     if gray.size == 0:
         raise ValueError("Cannot measure an empty image.")
     low, high = np.percentile(
-        gray, [CONTRAST_LOW_PERCENTILE, CONTRAST_HIGH_PERCENTILE])
-    return float(high - low) / 255 * 100
+        gray, [CONTRAST_LOW_PERCENTILE, CONTRAST_HIGH_PERCENTILE]) # lines up every pixel by brightness, tell the brightest near the 5% and the darkest near the 95% mark stored in low and high
+    return float(high - low) / 255 * 100 # Measure that gap and rescale
 
 
 # A pixel counts as clipped when it is pure black or white, or very close.
@@ -77,6 +87,9 @@ def contrast_percent(gray):
 # small margin: 5 out of 255 is about 2% and 250 out of 255 is about 98%.
 CLIP_BLACK_MAX = 5
 CLIP_WHITE_MIN = 250
+
+# Crushed blacks: everything darker than the camera could record became the same flat black.
+# Blown highlights: everything brighter than it could record became the same flat white, such as an overexposed sky.
 
 
 def clipping_masks(gray):
@@ -99,6 +112,8 @@ def clipping_percent(gray):
     black, white = clipping_masks(gray)
     return float(black.mean()) * 100, float(white.mean()) * 100
 
+# the gray array is split into 2 boolean arrays. one is where a value is true of it's brightness is above 250 and the other is if the brightness is under 5.
+# These 2 arrays then have the amount of trues in them counted, divided over the number of pixels, and rescaled to be a percentage
 
 # The brightness range 0-255 is split into thirds for the dark / mid / bright
 # summary: 0 to 85 is dark, 86 to 170 is mid, 171 to 255 is bright.
@@ -114,7 +129,13 @@ def luminance_histogram(gray):
     """
     if gray.size == 0:
         raise ValueError("Cannot measure an empty image.")
-    return np.bincount(gray.ravel(), minlength=256)
+    return np.bincount(gray.ravel(), minlength=256) # Turns gray into a 1D array, creates a new bincount array, and starts tallying pixels depending on their brightness number to the corresponding element in the bin array
+
+# minlength makes sure each histogram has the same amount of elements
+
+# This shows a "shape" of the brightness
+# A histogram is a tally bar chart. Instead of asking "how bright is the frame on average?",
+# it asks "how many pixels have each brightness?" There are 256 counts, one for every possible brightness from 0 to 255.
 
 
 def combine_histograms(histograms):
@@ -125,7 +146,10 @@ def combine_histograms(histograms):
     """
     if len(histograms) == 0:
         raise ValueError("Nothing to combine.")
-    return np.sum(histograms, axis=0)
+    return np.sum(histograms, axis=0) # axis = 0 sums down the histogram arrays
+
+# Basically combines histograms if analyzing segments
+# THIS CURRENTLLY GOES UNUSED BY THE MAIN WINDOW, SHOULD PROBABLY REMOVE THIS AND TESTS
 
 
 def tonal_zones_percent(histogram):
@@ -137,6 +161,10 @@ def tonal_zones_percent(histogram):
     mid = histogram[ZONE_DARK_MAX + 1:ZONE_MID_MAX + 1].sum()
     bright = histogram[ZONE_MID_MAX + 1:].sum()
     return tuple(float(part) / total * 100 for part in (dark, mid, bright))
+
+# Splits the histogram into thirds for more dark, mid, and bright measurments, adding up to 100%
+# It sums the histogram's counts in each third, counting pixels by adding the tallies.
+# It then divides each sum by the total number of pixels and multiplies by 100 for a percent
 
 
 # ---------- color: saturation and hue ----------
@@ -176,6 +204,9 @@ def to_hsv(image):
     _check_color_image(image)
     return cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
 
+# Validates a frame, then uses OpenCVs cvtcolor to convert it to HSV
+# Returns a (wdith, height, 3) array still but the layers are hue, saturation, and value instead of BGR 
+
 
 def saturation_percent(hsv):
     """How colorful the picture is, from 0 (gray) to 100 (fully vivid).
@@ -186,10 +217,12 @@ def saturation_percent(hsv):
     """
     if hsv.size == 0:
         raise ValueError("Cannot measure an empty image.")
-    visible = hsv[..., 2] >= COLOR_MIN_VALUE
+    visible = hsv[..., 2] >= COLOR_MIN_VALUE # Compares the value layer to the minimum brightness threshold and makes a "visible" boolean array where true are pixels bright enough to count
     if not visible.any():
         return 0.0
     return float(hsv[..., 1][visible].mean()) / 255 * 100
+
+# Takes the saturation layer and keeps only the cells where the mask is True, averages them, and rescales into a percentage.
 
 
 def hue_histogram(hsv):
@@ -203,6 +236,9 @@ def hue_histogram(hsv):
     colored = (hsv[..., 2] >= COLOR_MIN_VALUE) & (hsv[..., 1] >= HUE_MIN_SATURATION)
     return np.bincount(hsv[..., 0][colored].ravel(), minlength=180)
 
+# Uses the same proces as luminance histrogram to create a bin array of different hues from 0-180 and tally pixels by their hues
+# THIS IS NOT DISPLAYED, BUT IS NEEDED FOR DOMINANT HUE
+
 
 def dominant_hue(histogram, total_pixels):
     """The most common hue, in degrees from 0 to 358, or None for neutral.
@@ -211,10 +247,10 @@ def dominant_hue(histogram, total_pixels):
     few of them have a clear color, there is no dominant hue.
     """
     if total_pixels <= 0:
-        raise ValueError("The picture has no pixels.")
+        raise ValueError("The picture has no pixels.") #If the colored pixels are less than 2% of all pixels
     if histogram.sum() < MIN_COLORED_SHARE * total_pixels:
         return None
-    # Score each hue by the votes around it, wrapping from 179 back to 0.
+    # Score each hue by the votes around it, wrapping from 179 back to 0. (Red is on both sides of the hue spectrum)
     # Nearer votes count more (1, 2, ... 6 ... 2, 1), so a single pure color
     # scores highest exactly at its own hue.
     window = np.concatenate([np.arange(1, HUE_SMOOTHING + 2),
@@ -224,14 +260,15 @@ def dominant_hue(histogram, total_pixels):
     scores = np.convolve(wrapped, window, mode="valid")
     return float(int(np.argmax(scores)) * 2)
 
+# The slot with the highest score wins with it's hue number being returns. Multiplying by 2 turns the hue number into degrees on the color wheel.
 
 def hue_name(degrees):
     """The everyday name of a hue: "Red", "Orange", "Yellow", and so on."""
-    degrees = degrees % 360
-    for end_degree, name in HUE_NAMES:
+    degrees = degrees % 360 # Keeps the angle on the circle
+    for end_degree, name in HUE_NAMES: # walks the list in order and returns the first name whose end angle is above the hue.
         if degrees < end_degree:
             return name
-    return "Red"                              # 345 and up wraps back to red
+    return "Red"   # 345 and up wraps back to red
 
 
 # ---------- black bars (letterbox and pillarbox) ----------
@@ -261,7 +298,7 @@ MIN_BAR_PERCENT = 1.0
 MAX_BAR_PERCENT = 45.0
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True) # frozen means the object can't be changed after creation
 class BlackBars:
     """How thick the black bars are, as a percent of the picture.
 
@@ -276,6 +313,8 @@ class BlackBars:
     @property
     def any(self):
         return bool(self.top or self.bottom or self.left or self.right)
+
+    # This is essentially a box that holds four numbers, one for each edge of the picture. One BlackBars object is passed instead of 4 loose numbers.
 
 
 def _black_lines_from_start(is_black):
@@ -363,11 +402,13 @@ def luma_waveform(gray, columns=WAVEFORM_COLUMNS):
     if columns < 1:
         raise ValueError("The waveform needs at least one column.")
     width = gray.shape[1]
-    slices = min(columns, width)
-    slice_of_column = np.arange(width) * slices // width
-    combined = gray.astype(np.int64) * slices + slice_of_column[np.newaxis, :]
+    slices = min(columns, width) # Determines if video needs columns to be grouped
+    slice_of_column = np.arange(width) * slices // width # Labels each pixel column with it's strip number
+    combined = gray.astype(np.int64) * slices + slice_of_column[np.newaxis, :] # Bincount can only tally single lists of numbers, this combines the two facts about a pixel, its brightness and its strip, into one number
     counts = np.bincount(combined.ravel(), minlength=256 * slices)
     return counts.reshape(256, slices)
+
+# The function returns a grid with 256 rows (one per brightness, row 0 is black) and one column per slice of the picture's width. Each cell holds a pixel count for how many in the strip have the row brightness
 
 
 # ---------- vectorscope ----------
@@ -400,11 +441,15 @@ def chroma(image):
     cr = (red - brightness) / (2 * (1 - LUMA_R))
     return cb, cr
 
+# Essentially this gives a pixel 2 numbers, CB and CR, which determine their position on the vectorscope graph
+
 
 def chroma_of_color(blue, green, red):
     """Where one color sits on the map, as (Cb, Cr)."""
     cb, cr = chroma(np.array([[[blue, green, red]]], dtype=np.uint8))
     return float(cb[0, 0]), float(cr[0, 0])
+
+# This runs chroma on a single pixel picture and returns it's 2 numbers draw reference markers for known colors on the map
 
 
 def chroma_vectorscope(image, size=VECTORSCOPE_SIZE):
@@ -422,6 +467,7 @@ def chroma_vectorscope(image, size=VECTORSCOPE_SIZE):
     counts = np.bincount((rows * size + columns).ravel(), minlength=size * size)
     return counts.reshape(size, size)
 
+# This returns a 128 x 128 grid of pixel counts the main window can use to draw the vectorscope
 
 # ---------- average color ----------
 
@@ -429,12 +475,14 @@ def average_color(image):
     """The average color of the picture, as whole numbers (blue, green, red).
 
     Black bars are cut off first, so they don't darken the result. This is
-    the color of one stripe of the barcode.
+    the color of one stripe of the color barcode feature.
     """
     small = prepare(image)
-    picture = crop_bars(small, black_bar_lines(luma(small)))
-    mean = picture.reshape(-1, 3).mean(axis=0)
-    return tuple(int(round(value)) for value in mean)
+    picture = crop_bars(small, black_bar_lines(luma(small))) # Cuts off bars at the edges so they arent considered
+    mean = picture.reshape(-1, 3).mean(axis=0) # Flattens the grid of pixels into one long list where each entry is one pixel's BGR, mean averages down the columns so there's one average for all blues, one for greens, and reds
+    return tuple(int(round(value)) for value in mean) #round to whole numbers, convert to an int, and return a tuple
+
+# This is primarily used for the COLOR BARCODE feature
 
 
 # ---------- color palette ----------
@@ -472,10 +520,10 @@ class PaletteColor:
     share: float              # percent of the picture, 0 to 100
 
     @property
-    def bgr(self):
+    def bgr(self): # Repackages the 3 color channels in OpenCV's order
         return (self.blue, self.green, self.red)
 
-    @property
+    @property # Makes a hex code of this color
     def hex(self):
         return f"#{self.red:02x}{self.green:02x}{self.blue:02x}"
 
@@ -484,6 +532,7 @@ def lab_of(lab, wanted):
     """The sum of the Lab colors of the pixels picked by a True/False array."""
     return lab[wanted].sum(axis=0)
 
+# This keeps only the pixels in one group
 
 def merge_close_colors(found):
     """Merge groups whose colors are nearly the same.

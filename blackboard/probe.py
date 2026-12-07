@@ -1,8 +1,10 @@
-import json
-import subprocess
-from dataclasses import dataclass
-from fractions import Fraction
-from typing import Optional
+import json # Used to read the JSON text provided by ffprobe
+import subprocess # Used to launch ffprobe
+from dataclasses import dataclass # Used to bring in a decorator that turns VideoInfo into a data class
+from fractions import Fraction # Brings in exact fractions to work with parsing FPS
+from typing import Optional # For optional fields allows them to be "None" such as proflile
+
+
 
 # On Windows this stops a black console window from flashing up when the
 # packaged (windowed) app runs ffprobe. It does nothing on other systems.
@@ -14,27 +16,28 @@ _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 AV_TOLERANCE = 0.2
 
 
+
 @dataclass
 class VideoInfo:
-    # Always present in a valid video
-    codec: str                 # e.g. "h264"
-    width: int                 # pixels
-    height: int                # pixels
-    fps: float                 # frames per second, e.g. 29.97
-    duration: float            # seconds
-    has_audio: bool
+    # These fields are always present in a valid video
+    codec: str                 # Example: "h264"
+    width: int                 # Pixels
+    height: int                # Pixels
+    fps: float                 # Frames per second, example: 29.97 FPS
+    duration: float            # Seconds
+    has_audio: bool            # Does this video have audio or not?
 
-    # ffprobe sometimes leaves these out, so they can be None
-    profile: Optional[str] = None       # e.g. "High"
-    bitrate: Optional[int] = None       # video stream, bits per second
-    frame_count: Optional[int] = None
-    pix_fmt: Optional[str] = None       # e.g. "yuv420p"
-    color_space: Optional[str] = None   # e.g. "bt709"
-    keyframe_count: Optional[int] = None   # number of keyframes (I-frames)
-    avg_gop: Optional[float] = None        # average frames between keyframes
-    max_gop: Optional[int] = None          # longest gap between keyframes
+    # ffprobe can sometimes leaves these out, so they can be "None"
+    profile: Optional[str] = None       # Example: "High"
+    bitrate: Optional[int] = None       # Video stream, bits per second
+    frame_count: Optional[int] = None   # Amount of frames in the entire video
+    pix_fmt: Optional[str] = None       # Example: "yuv420p"
+    color_space: Optional[str] = None   # Example: "bt709"
+    keyframe_count: Optional[int] = None   # Number of keyframes (I-frames)
+    avg_gop: Optional[float] = None        # Average frames between keyframes
+    max_gop: Optional[int] = None          # Longest gap between keyframes
 
-    # Audio details (first audio track). All None when there is no audio.
+    # Audio details (first audio track). All None (0) when there is no audio. (has_audio is false)
     audio_codec: Optional[str] = None           # e.g. "aac"
     audio_sample_rate: Optional[int] = None     # samples per second, e.g. 48000
     audio_channels: Optional[int] = None        # 1 = mono, 2 = stereo
@@ -42,29 +45,31 @@ class VideoInfo:
     audio_duration: Optional[float] = None      # seconds
     audio_track_count: int = 0                  # number of audio tracks
 
-    @property
+    # These properties use existing stored fields to calculate more fields
+
+    @property # Uses already stored width and height to calculate video resolution
     def resolution(self) -> str:
         return f"{self.width}x{self.height}"
 
-    @property
+    @property # Subtracts video length from audio length to see if theres any difference
     def audio_length_diff(self) -> Optional[float]:
         """Audio length minus video length, in seconds (None if unknown)."""
         if self.audio_duration is None or self.duration <= 0:
             return None
         return self.audio_duration - self.duration
 
-    @property
+    @property # Uses previous property to determine if audio matches the video
     def audio_matches_video(self) -> Optional[bool]:
         """True if the audio and video are about the same length."""
         diff = self.audio_length_diff
         return None if diff is None else abs(diff) <= AV_TOLERANCE
 
 
-class ProbeError(Exception):
+class ProbeError(Exception): # Error for if a video file can't be read
     """Raised when a video can't be read."""
 
 
-def run_ffprobe(path):
+def run_ffprobe(path): # runs ffprobe on a file with error handling
     cmd = [
         "ffprobe", "-v", "quiet",
         "-print_format", "json",
@@ -105,7 +110,7 @@ def _to_float(value):
         return None
 
 
-def _parse_fps(stream):
+def _parse_fps(stream): # Computes the fps by dividing the amount of frames over seconds that ffprobe provides
     """Turn "30000/1001" into 29.97. Some files give "0/0", so try both fields."""
     for key in ("avg_frame_rate", "r_frame_rate"):
         try:
@@ -117,7 +122,7 @@ def _parse_fps(stream):
     return 0.0
 
 
-def audio_fields(streams):
+def audio_fields(streams): # This just finds the audio streams in ffprobe's list and returns a dictionary of details from the first one it finds as well as the track count
     """Pick out the audio details from ffprobe's list of streams.
 
     Returns a dict whose keys match the audio fields of VideoInfo, so
@@ -140,7 +145,7 @@ def audio_fields(streams):
     }
 
 
-def get_gop_info(path, stream_index, total_frames=None, progress=None):
+def get_gop_info(path, stream_index, total_frames=None, progress=None): # This runs ffprobe overone video stream and marks each keyframe. It returns the keyframe countm average gap between keyframes, and the longest gap
     """Count keyframes and work out GOP length for one video stream.
 
     If total_frames and progress are given, progress(fraction) is called
@@ -191,7 +196,7 @@ def get_gop_info(path, stream_index, total_frames=None, progress=None):
     return len(keyframe_positions), avg_gop, max(gop_lengths)
 
 
-def probe(path, progress=None):
+def probe(path, progress=None): # This is the main probe function. It runs ffprobe on the video, finds the duration, keyframes, etc. and puts it all into a VideoInfo object. This also reports progress from 0-100
     """Read a video's properties and return a VideoInfo.
 
     progress is optional. If given, it is called with a number from 0 to 100
@@ -263,8 +268,7 @@ def probe(path, progress=None):
         raise ProbeError(f"The video stream is missing required data: {e}")
 
     report(100)
-    return info
-
+    return info # returns the video info fields to be displayed in the metadata card and the slider range
 
 if __name__ == "__main__":
     print(probe("samples/test1.mp4", progress=print))
