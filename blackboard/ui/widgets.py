@@ -276,9 +276,14 @@ class PreviewLabel(QLabel):
     MIN_W, MIN_H = 320, 180
     WANT_W, WANT_H = 640, 360
 
+    # The optional grid: this many equal columns and rows (3 x 3 is the
+    # rule of thirds, the lines photographers and editors use to place a subject)
+    GRID_COLUMNS, GRID_ROWS = 3, 3
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.source = None                       # the picture as it was given
+        self.grid_on = False                     # draw the grid over the picture?
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setMinimumSize(self.MIN_W, self.MIN_H)
@@ -313,3 +318,35 @@ class PreviewLabel(QLabel):
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self.fit()
+
+    def set_grid(self, on):
+        """Show or hide the grid. It is painted over the picture, not into it,
+        so it stays sharp at any size and the picture itself is never changed."""
+        self.grid_on = bool(on)
+        self.update()
+
+    def paintEvent(self, event):
+        super().paintEvent(event)                # the picture (or the message) first
+        shown = self.pixmap()
+        if not self.grid_on or shown is None or shown.isNull():
+            return
+        # The picture sits in the middle of the label, so the grid is fitted to
+        # the picture's own box and not to the whole label
+        width = round(shown.width() / shown.devicePixelRatio())
+        height = round(shown.height() / shown.devicePixelRatio())
+        area = self.contentsRect()
+        left = area.x() + (area.width() - width) // 2
+        top = area.y() + (area.height() - height) // 2
+
+        painter = QPainter(self)
+        # Each line is drawn twice, a wide dark one under a thin light one, so
+        # it can be seen over bright and dark parts of the picture alike
+        for color, thickness in ((QColor(0, 0, 0, 110), 3), (QColor(255, 255, 255, 200), 1)):
+            painter.setPen(QPen(color, thickness))
+            for column in range(1, self.GRID_COLUMNS):
+                x = left + round(width * column / self.GRID_COLUMNS)
+                painter.drawLine(x, top, x, top + height)
+            for row in range(1, self.GRID_ROWS):
+                y = top + round(height * row / self.GRID_ROWS)
+                painter.drawLine(left, y, left + width, y)
+        painter.end()

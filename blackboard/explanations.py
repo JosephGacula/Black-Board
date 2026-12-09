@@ -182,6 +182,15 @@ EXPOSURE_HELP = (
     "highlights numbers. Black bars around the picture are not painted."
 )
 
+# Shown when hovering over the grid checkbox.
+GRID_HELP = (
+    "Draws a grid over the frame preview: two lines across and two down, "
+    "dividing the picture into nine equal parts (the rule of thirds). Use "
+    "it to check how a shot is framed, for example whether a subject sits "
+    "on a line or whether the horizon is level. It is only drawn on screen "
+    "and does not change the video or any of the measurements."
+)
+
 # Shown when hovering over the waveform.
 WAVEFORM_HELP = (
     "Shows how bright the picture is at each position across its width. "

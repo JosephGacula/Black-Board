@@ -18,7 +18,7 @@ from blackboard.analyze import (
 from blackboard.barcode import barcode_columns, brightness_colors, build_barcode
 from blackboard.decode import read_frame, DecodeError
 from blackboard.explanations import (
-    ANALYSIS_HELP, BARCODE_HELP, BRIGHTNESS_BARCODE_HELP, EXPOSURE_HELP, MOTION_HELP, FIELD_HELP, HISTOGRAM_HELP, PALETTE_HELP,
+    ANALYSIS_HELP, BARCODE_HELP, BRIGHTNESS_BARCODE_HELP, EXPOSURE_HELP, GRID_HELP, MOTION_HELP, FIELD_HELP, HISTOGRAM_HELP, PALETTE_HELP,
     PLATFORM_HELP, SEGMENT_HELP, SHOTS_HELP, VECTORSCOPE_HELP, WAVEFORM_HELP,
 )
 from blackboard.motion import build_motion, motion_colors, summarize_motion
@@ -541,6 +541,11 @@ class MainWindow(QMainWindow):
             f'&nbsp;&nbsp;<span style="color:{bgr_hex(EXPOSURE_BLOWN_BGR)}">\u25a0</span> blown highlights')
         self.exposure_legend.setToolTip(textwrap.fill(EXPOSURE_HELP, width=55))
         self.exposure_legend.hide()
+
+        # Optional grid drawn over the preview (the preview paints it itself)
+        self.grid_check = QCheckBox("Show grid")
+        self.grid_check.setToolTip(textwrap.fill(GRID_HELP, width=55))
+        self.grid_check.toggled.connect(self.preview.set_grid)
         self.normal_picture = None       # the preview as it looks
         self.warning_picture = None      # the same with warnings painted on
 
@@ -693,6 +698,7 @@ class MainWindow(QMainWindow):
         self.frame_info.setStyleSheet(f"color: {MUTED};")
         info_row = QHBoxLayout()
         info_row.addWidget(self.frame_info, 1)
+        info_row.addWidget(self.grid_check)
         info_row.addWidget(self.label_unit)
         self.preview_card = Card()
         self.preview_card.body.addWidget(self.preview, 1)       # the picture takes the spare room
@@ -867,6 +873,7 @@ class MainWindow(QMainWindow):
         self.normal_picture = None
         self.warning_picture = None
         self.exposure_check.setEnabled(False)
+        self.grid_check.setEnabled(False)
         self.label_unit.setEnabled(False)
         self.exposure_legend.hide()
         self.stop_barcode()
@@ -954,6 +961,7 @@ class MainWindow(QMainWindow):
         self.frame_slider.setEnabled(True)
         self.frame_spin.setEnabled(True)
         self.exposure_check.setEnabled(True)
+        self.grid_check.setEnabled(True)
         self.label_unit.setEnabled(True)
         has_time = info.fps > 0                  # without a frame rate there is no time to show
         self.label_unit.model().item(UNIT_TIME).setEnabled(has_time)
