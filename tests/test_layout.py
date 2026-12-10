@@ -129,8 +129,7 @@ def test_the_video_path_is_just_below_the_loading_bar(app):
 def test_the_other_buttons_sit_with_their_feature(app):
     window = shown(app)
     top = where(window.open_button, window).y()
-    homes = {window.platforms_button: window.details_card,
-             window.shots_button: window.shots_card,
+    homes = {window.shots_button: window.shots_card,
              window.analyze_button: window.strips_card,
              window.motion_button: window.strips_card}
     for button, card in homes.items():
@@ -373,7 +372,7 @@ def test_a_dropped_file_is_read_and_shown(app, tmp_path):
     assert window.info is not None and window.current_path == str(path)
     assert window.file_label.full_text == str(path)
     assert window.fields["Resolution"].text() == "320\u00d7180" or "320" in window.fields["Resolution"].text()
-    assert window.analyze_button.isEnabled() and window.platforms_button.isEnabled()
+    assert window.analyze_button.isEnabled()
     assert window.open_button.isEnabled()
 
 

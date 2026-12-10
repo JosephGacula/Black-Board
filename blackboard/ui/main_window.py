@@ -19,16 +19,14 @@ from blackboard.barcode import barcode_columns, brightness_colors, build_barcode
 from blackboard.decode import read_frame, DecodeError
 from blackboard.explanations import (
     ANALYSIS_HELP, BARCODE_HELP, BRIGHTNESS_BARCODE_HELP, EXPOSURE_HELP, GRID_HELP, MOTION_HELP, FIELD_HELP, HISTOGRAM_HELP, PALETTE_HELP,
-    PLATFORM_HELP, SEGMENT_HELP, SHOTS_HELP, VECTORSCOPE_HELP, WAVEFORM_HELP,
+    SEGMENT_HELP, SHOTS_HELP, VECTORSCOPE_HELP, WAVEFORM_HELP,
 )
 from blackboard.motion import build_motion, motion_colors, summarize_motion
-from blackboard.platforms import DEFAULT_KEYS, clip_from, find_bars, with_bars
 from blackboard.probe import probe, ProbeError
 from blackboard.shots import detect_segment_shots
 from blackboard.ui.barcode_view import BarcodeView
 from blackboard.ui.histogram_view import HistogramView
 from blackboard.ui.palette_view import PaletteView
-from blackboard.ui.platform_dialog import PlatformDialog
 from blackboard.ui.segment_picker import SegmentBand, SegmentPicker, format_time
 from blackboard.ui.shot_list import ShotListView
 from blackboard.ui.theme import MUTED
@@ -88,7 +86,6 @@ ANALYZE_TEXT = "Analyze color barcode"
 CANCEL_TEXT = "Cancel"
 SHOTS_TEXT = "Detect shots"
 MOTION_TEXT = "Analyze motion"
-PLATFORMS_TEXT = "Check platforms"
 
 
 def fmt(value, template="{}"):
@@ -271,26 +268,6 @@ class FrameThread(QThread):
         self.loaded.emit(self.path, self.index, image, stats, overlay)
 
 
-class BarsThread(QThread):
-    """Looks for black bars baked into the picture, in frames across the video."""
-    found = Signal(str, object)         # video path, Bars (None if it could not tell)
-
-    def __init__(self, path, frame_count, parent=None):
-        super().__init__(parent)
-        self.path = path
-        self.frame_count = frame_count
-
-    def run(self):
-        self.setPriority(QThread.Priority.LowPriority)
-        try:
-            bars = find_bars(self.path, self.frame_count,
-                             should_stop=self.isInterruptionRequested)
-        except Exception:
-            bars = None
-        if not self.isInterruptionRequested():
-            self.found.emit(self.path, bars)
-
-
 class BarcodeThread(QThread):
     """Measures the stripes of the color barcode of one segment in the
     background.
@@ -410,8 +387,6 @@ class MainWindow(QMainWindow):
         self.motion_frames = []       # the frame behind each stripe of the motion strip
         self.current_path = ""
         self.info = None          # the VideoInfo of the open video
-        self.platform_choices = list(DEFAULT_KEYS)   # places picked in the platform window
-        self.bars_found = {}      # video path -> the black bars found in it (or None)
         self.wanted_index = 0     # the frame the user is asking for
         self.last_requested = -1  # the frame we most recently started loading
 
@@ -496,13 +471,6 @@ class MainWindow(QMainWindow):
         # two lines of text: a fixed height keeps the layout from re-fitting as the text changes
         self.motion_status.setFixedHeight(2 * self.motion_status.fontMetrics().lineSpacing() + 2)
         self.motion_status.setToolTip(motion_tip)
-
-        # Checking how well the video suits the places it will be posted. This
-        # only reads the file's facts, so it is instant and never blocks anything.
-        platform_tip = textwrap.fill(PLATFORM_HELP, width=55)
-        self.platforms_button = StepButton(PLATFORMS_TEXT)
-        self.platforms_button.setToolTip(platform_tip)
-        self.platforms_button.clicked.connect(self.on_platforms_clicked)
 
         # Finding the shots (cuts) of the segment is another step the user starts
         shots_tip = textwrap.fill(SHOTS_HELP, width=55)
@@ -658,7 +626,6 @@ class MainWindow(QMainWindow):
         columns.addLayout(video_column, 1)
         columns.addLayout(audio_column, 1)
         self.details_card = Card("Metadata")
-        self.details_card.add_to_header(self.platforms_button)
         self.details_card.body.addLayout(columns)
 
         self.analysis_card = Card("Frame analysis")
@@ -1055,51 +1022,12 @@ class MainWindow(QMainWindow):
         self.analyze_button.setEnabled(free_for("barcode"))
         self.shots_button.setEnabled(free_for("shots"))
         self.motion_button.setEnabled(free_for("motion"))
-        self.platforms_button.setEnabled(is_open)
         self.analyze_button.setText(CANCEL_TEXT if self.barcode_running else ANALYZE_TEXT)
         self.shots_button.setText(CANCEL_TEXT if self.shots_running else SHOTS_TEXT)
         self.motion_button.setText(CANCEL_TEXT if self.motion_running else MOTION_TEXT)
         self.analyze_button.set_busy(self.barcode_running)
         self.shots_button.set_busy(self.shots_running)
         self.motion_button.set_busy(self.motion_running)
-
-    # ---------- how well the video suits the places it will be posted ----------
-
-    def on_platforms_clicked(self):
-        """Open the window where the user picks places and sees the verdicts.
-        Looking for black bars reads some frames, so it runs in the background
-        and the window updates itself when it is done."""
-        if self.info is None:
-            return
-        path = self.current_path
-        clip = clip_from(path, self.info)
-        known = path in self.bars_found
-        if known:
-            clip = with_bars(clip, self.bars_found[path])
-        dialog = PlatformDialog(clip, self.platform_choices, self,
-                                help_text=textwrap.fill(PLATFORM_HELP, width=55),
-                                searching=not known)
-        thread = None
-        frames = last_frame_index(self.info)
-        if not known and frames is not None:
-            thread = BarsThread(path, frames + 1, self)
-            thread.found.connect(lambda found_path, bars:
-                                 self.on_bars_found(dialog, clip, found_path, bars))
-            thread.start()
-        elif not known:
-            dialog.search_failed()
-        dialog.exec()
-        if thread is not None:
-            thread.requestInterruption()
-            thread.wait()
-        self.platform_choices = dialog.selected_keys()     # remembered while the app runs
-
-    def on_bars_found(self, dialog, clip, path, bars):
-        self.bars_found[path] = bars
-        if bars is None:
-            dialog.search_failed()
-        else:
-            dialog.set_clip(with_bars(clip, bars))
 
     # ---------- measuring the motion of the segment ----------
 
