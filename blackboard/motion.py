@@ -1,25 +1,21 @@
-"""Motion: how much things move in the picture.
+# Motion: how much things move in the picture.
+#
+# Two neighboring frames are compared with optical flow, which works out how far every part of the
+# picture moved from one frame to the next. The average distance, as a share of the picture's width
+# and scaled to one second, is the motion of that moment. 10% per second means things cross a tenth
+# of the picture's width in a second. It doesn't depend on the frame rate or the resolution of the
+# video.
+#
+# Like the color barcode, a segment is sampled at evenly spaced moments. Each moment compares one
+# frame with the next one and becomes one stripe of the motion strip.
+#
+# Flow can only follow things that keep their look while they move. It can't follow a cut, where the
+# picture is replaced, or footage that changes completely from frame to frame, like flames, smoke,
+# water spray or a strobe. To tell them apart, a moment that can't be followed is checked against
+# the pair of frames next to it. If that pair follows normally, the first pair held a cut and gets
+# left out. If it can't be followed either, the footage itself is chaotic, so the moment is kept
+# with a rough estimate (the average distance the flow found) and marked as rough.
 
-Two neighboring frames are compared with optical flow, which finds how far
-every part of the picture has moved from one frame to the next. The average
-distance, as a share of the picture's width and scaled to one second, is the
-motion of that moment. 10% per second means that things cross a tenth of the
-picture's width in a second. It does not depend on the frame rate or on the
-resolution of the video.
-
-Like the color barcode, a segment is sampled at evenly spaced moments. Each
-moment compares one frame with the next one, and gives one stripe of the
-motion strip.
-
-Flow can only follow things that keep their look while they move. It cannot
-follow a cut, where the picture is replaced, and it cannot follow footage
-that changes completely from frame to frame, such as flames, smoke, water
-spray or a strobe. To tell them apart, a moment that cannot be followed is
-checked against the pair of frames beside it. If those two follow each other
-normally, the first pair held a cut, and it is left out. If they cannot be
-followed either, the footage itself is chaotic. The moment is then kept with
-a rough estimate, the average distance the flow found, and marked as rough.
-"""
 from dataclasses import dataclass
 
 import cv2
@@ -59,28 +55,36 @@ _STOPS = np.array([
 ], dtype=float)
 
 
+# Gives the motion between two neighboring frames in % of the picture width per second, or None if
+# the flow can't follow the change (a cut, or footage that changes completely from frame to frame).
+# Black bars are cut off first (the bars of the first frame are used for both), so they don't count
+# as picture that doesn't move.
 def motion_between(first, second, fps):
-    """The motion between two neighboring frames, in % of the picture width
-    per second, or None if the flow cannot follow the change (a cut, or
-    footage that changes completely from frame to frame).
-
-    Black bars are cut off first (the bars of the first frame are used for
-    both), so they don't count as picture that does not move.
-    """
-    if first.shape != second.shape:
+    if first.shape != second.shape: # Checks if the 2 frames are the same size
         raise ValueError("The two frames must be the same size.")
     value, followed = measure_pair(prepare(first), prepare(second), fps)
     return value if followed else None
 
+# An arrow between frames is larger for say a person walking rather than the background behind them
+# Motion is basically just the average arrow length / picture width x fps
+# Returns a single decimal number that represents the motion between 2 frames in %
+# motion_between just checks the sizes and hands the work over to measure_pair
 
+# GENERAL PROCESS
+# Check the two frames for size,
+# Shrinks the frames,
+# Cuts off black bars
+# turns them gray
+# runs optical flow
+# Checks to see if the arrows make sense or if its a cut
+# Average the lengths of the arrows
+# return the answer
+
+# Measures two neighboring frames that were already shrunk with prepare(). Returns
+# (motion, followed). motion is the average distance the flow found, in % of the picture width per
+# second. followed says whether the flow explains how the first frame became the second. When it's
+# False, the motion is only a rough estimate, or meaningless if it was a cut.
 def measure_pair(small_first, small_second, fps):
-    """Measure two neighboring frames that were already shrunk with prepare().
-
-    Returns (motion, followed). `motion` is the average distance the flow
-    found, in % of the picture width per second. `followed` says whether the
-    flow explains how the first frame became the second. When it is False,
-    the motion is only a rough estimate, or meaningless if it was a cut.
-    """
     if small_first.shape != small_second.shape:
         raise ValueError("The two frames must be the same size.")
     if fps <= 0:
@@ -96,10 +100,16 @@ def measure_pair(small_first, small_second, fps):
     distance = float(np.hypot(flow[..., 0], flow[..., 1]).mean())
     return distance / gray_first.shape[1] * 100 * fps, followed
 
+# Takes 2 shrunk frames and the frame rate
+# Crops the black bars, makes the frame gray, runs optical flow
+# Checks to see if the optical flow makes sense
+# Returns average movement in % of width per second, and a boolean for if the flow explained the change
 
+
+# True when the flow doesn't explain how the first frame became the second: they're different
+# scenes, or things moved too far to follow. It moves the second frame back along the flow arrows
+# and compares it to the first (UNRELATED_DIFFERENCE and UNRELATED_RATIO decide how strict that is).
 def _unrelated(gray_first, gray_second, flow):
-    """True when the flow does not explain how the first frame became the
-    second: they are different scenes, or things moved too far to follow."""
     height, width = gray_first.shape
     grid_x, grid_y = np.meshgrid(np.arange(width, dtype=np.float32),
                                  np.arange(height, dtype=np.float32))
@@ -110,6 +120,7 @@ def _unrelated(gray_first, gray_second, flow):
     after = float(np.abs(first - moved_back).mean())
     return before >= UNRELATED_DIFFERENCE and after >= UNRELATED_RATIO * before
 
+# Helper, takes two gray frames and flow arrows, and checks to see if the flow makes sense
 
 def _gray_small(picture):
     gray = cv2.cvtColor(picture, cv2.COLOR_BGR2GRAY)
@@ -119,23 +130,25 @@ def _gray_small(picture):
                           interpolation=cv2.INTER_AREA)
     return gray
 
+# Helper, shrinks the frame and makes it grey
 
+
+# Picks the first frame of each pair that gets compared. These are the same frames the color barcode
+# samples (sample_indices). Each pair is the frame and the one after it, except the last frame of
+# the segment, which is paired with the one before it so both frames stay inside the segment.
+# A segment needs at least two frames.
 def motion_starts(first, last, columns=BARCODE_COLUMNS):
-    """The first frame of each pair that is compared.
-
-    These are the frames the color barcode samples. Every pair is the frame
-    and the one after it, except the last frame of the segment, which is
-    paired with the one before it so that both frames are in the segment.
-    A segment needs at least two frames.
-    """
     if last <= first:
         raise ValueError("Motion needs at least two frames.")
     return [min(start, last - 1) for start in sample_indices(first, last, columns)]
 
 
+# Picks what frames to measure and how many stripes, similar to color bar code
+
+# The motion of a segment, one value per stripe.
+# Container with three parallel lists, the first frame of each pair, the motion values, and the rough boolean for chaotic footage
 @dataclass(frozen=True)
 class MotionData:
-    """The motion of a segment, one value per stripe."""
     frames: list           # the first frame of the pair behind each stripe
     values: np.ndarray     # % of width per second; NaN where it was a cut
     rough: np.ndarray = None   # True where the value is only a rough estimate
@@ -146,14 +159,11 @@ class MotionData:
         return np.asarray(self.rough, bool)
 
 
+# Measures the pair (start, start + 1) for each number in `starts`. Returns
+# {start: (motion, followed)} for the pairs that were read. If should_stop() says so, it returns the
+# pairs measured so far. If frames can't be read partway through, it returns the ones before that,
+# and only raises DecodeError if there are none.
 def _pair_results(path, starts, fps, should_stop=None, on_each=None):
-    """Measure the pair (start, start + 1) for each number in `starts`.
-
-    Returns {start: (motion, followed)} for the pairs that were read. If
-    should_stop() says so, the pairs measured so far are returned. If frames
-    can't be read part of the way through, the ones before that are returned,
-    and only if there are none the DecodeError is raised.
-    """
     wanted = set(starts)
     needed = sorted(wanted | {start + 1 for start in starts})
     results = {}
@@ -174,24 +184,21 @@ def _pair_results(path, starts, fps, should_stop=None, on_each=None):
             raise
     return results
 
+# Takes the video file, runs the helpers on each pair, and hands off a list of the frame pairs and whether the motion is followed
 
+
+# Measures the motion of each stripe of a segment and returns a MotionData. on_update(values_so_far)
+# gets called every few stripes, and should_stop() is checked after every stripe, like in
+# barcode.build_barcode. If frames can't be read partway through, the stripes measured so far are
+# given, and DecodeError is only raised if not even one stripe could be measured.
+#
+# A stripe whose pair the flow can't follow is checked against the pair beside it (the next one, or
+# the one before it at the end of the segment). If that pair is followed, the first held a cut and
+# the stripe is NaN. If not, the footage is chaotic, so the stripe keeps the flow's rough estimate
+# and is marked in `rough`. When a segment is too short to have a neighboring pair, that stripe
+# counts as a cut.
 def build_motion(path, first, last, fps, columns=BARCODE_COLUMNS,
                  on_update=None, should_stop=None):
-    """Measure the motion of the stripes of a segment.
-
-    Returns a MotionData. on_update(values_so_far) is called every few
-    stripes, and should_stop() is checked after every stripe, like in
-    barcode.build_barcode. If frames can't be read part of the way through,
-    the stripes measured so far are given. Only if not even one stripe could
-    be measured is the DecodeError raised.
-
-    A stripe whose pair the flow cannot follow is checked against the pair
-    beside it (the next one, or the one before it at the end of the segment).
-    If that pair is followed, the first held a cut and the stripe is NaN.
-    If not, the footage is chaotic, and the stripe keeps the flow's rough
-    estimate and is marked in `rough`. When a segment is too short to have a
-    neighboring pair, such a stripe counts as a cut.
-    """
     starts = sorted(set(motion_starts(first, last, columns)))
     order = {start: position for position, start in enumerate(starts)}
     shown = []
@@ -234,10 +241,14 @@ def build_motion(path, first, last, fps, columns=BARCODE_COLUMNS,
     return MotionData(frames=done, values=np.array(values, float),
                       rough=np.array(rough, bool))
 
+# Takes the video and segment
+# Calls motion_starts and _pair_results. Then it takes every pair marked "not followed" and checks the pair next to it.
+# If the neighbor was followed, the first pair held a cut. If the neighbor was not followed either, the footage is chaotic.
+# Hands off motion data with one entry per stripe
 
+# Numbers that describe the motion of a segment.
 @dataclass(frozen=True)
 class MotionSummary:
-    """Numbers that describe the motion of a segment."""
     average: float         # % of width per second
     median: float
     peak: float
@@ -249,8 +260,9 @@ class MotionSummary:
     rough: int = 0         # of the measured ones, how many are rough estimates
 
 
+# Works out the average, median, busiest and calmest moment of the motion. Stripes with no value
+# (NaN, the cuts) are left out, and it raises an error if there is no motion to summarize.
 def summarize_motion(data):
-    """Average, median, busiest and calmest moment of the motion."""
     values = np.asarray(data.values, float)
     known = ~np.isnan(values)
     if not known.any():
@@ -270,13 +282,11 @@ def summarize_motion(data):
     )
 
 
+# Makes the colors of the motion strip: an (n x 3) uint8 array in B, G, R order. 0 is dark purple
+# and `full` (MOTION_FULL) and above is yellow, with blue, teal and green in between. Stripes with
+# no value (NaN) are gray. Stripes marked in `rough` (an array of True/False) get the same colors,
+# washed out.
 def motion_colors(values, full=MOTION_FULL, rough=None):
-    """The colors of the motion strip: an (n x 3) uint8 array, B G R order.
-
-    0 is dark purple, `full` and above is yellow, with blue, teal and green
-    between. Stripes with no value (NaN) are gray. Stripes marked in `rough`
-    (an array of True/False) have the same colors, washed out.
-    """
     values = np.asarray(values, float).reshape(-1)
     unknown = np.isnan(values)
     share = np.clip(np.nan_to_num(values, nan=0.0) / full, 0.0, 1.0)

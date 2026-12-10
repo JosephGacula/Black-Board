@@ -3,21 +3,21 @@ import cv2 # Library used to open and decode video
 import numpy as np # Library used for arrays. Each frame is an np array (grid of pixel values)
 
 
+# Raised when frames can't be read from a video.
 class DecodeError(Exception):
-    """Raised when frames can't be read from a video."""
+    pass
 
 
+# This essentially tells which frame it is, when it occurs, and the picture
+# Color values are in BGR order instead of RGB order (this is specific to OpenCV)
 @dataclass
 class Frame:
     index: int          # frame number, starting at 0
     time: float         # seconds from the start of the video
     image: np.ndarray   # height x width x 3 array, colors in BGR order
 
-    # This essentially tells which frame it is, when it occurs, and the picture
-    # Color values are in BGR order instead of RGB order (this is specific to OpenCV)
 
-
-#Opens a file using it's path and OpenCV and raises an error if this fails
+# Opens a file using its path and OpenCV and raises an error if this fails
 def _open(path):
     capture = cv2.VideoCapture(str(path))
     if not capture.isOpened():
@@ -26,7 +26,7 @@ def _open(path):
     return capture
 
 
-#Uses OpenCV to get total frame count and fps and raises an error if this fails
+# Uses OpenCV to get total frame count and fps and raises an error if this fails
 def _frame_count_and_fps(cap):
     count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     fps = cap.get(cv2.CAP_PROP_FPS)
@@ -44,13 +44,12 @@ def _check_range(start, end, step, count):
         raise DecodeError("The segment start must not be after its end.")
 
 
+# Gives you every frame from start to end on every step of frames (both included).
+# step=1 gives every frame, step=5 gives every 5th frame, and so on.
+# Frames are streamed one at a time to save on memory. Whole videos aren't held in memory,
+# so each frame is "streamed" one at a time.
+# Errors are raised when you start looping over the result.
 def read_segment(path, start, end, step=1):
-    """Gives you every frame from start to end on every step of frames (both included).
-
-    step=1 gives every frame, step=5 gives every 5th frame, and so on.
-    Frames are streamed one at a time to save on memory.
-    Errors are raised when you start looping over the result.
-    """
     cap = _open(path)
     try:
         count, fps = _frame_count_and_fps(cap)
@@ -70,11 +69,10 @@ def read_segment(path, start, end, step=1):
     finally:
         cap.release()
 
-        # Whole videos aren't held in memory so each frame is "streamed" one at a time 
 
-
-def read_frame(path, index): # A shortcut that just asks read_segment for the frame with the same start and end index 
-    """Return the single frame at this index."""
+# Returns the single frame at this index. A shortcut that just asks read_segment for the frame
+# with the same start and end index.
+def read_frame(path, index):
     return next(read_segment(path, index, index))
 
 
@@ -84,15 +82,14 @@ def read_frame(path, index): # A shortcut that just asks read_segment for the fr
 SEEK_GAP = 90
 
 
-def read_frames(path, indices): # This is used for features that don't need every frame, like the color bars or motion
-    """Yield a Frame for each frame number in `indices`.
-
-    The numbers must be in increasing order. Frames are streamed one at a
-    time. Close frames are reached by reading on, far ones by jumping.
-    A number past the end of the video raises DecodeError only when the loop
-    gets to it, so the frames before it are still given.
-    Note: errors are raised when you start looping over the result.
-    """
+# This is used for features that don't need every frame, like the color bars or motion.
+# Yields a Frame for each frame number in `indices`.
+# The numbers must be in increasing order. Frames are streamed one at a time. Close frames are
+# reached by reading on, far ones by jumping.
+# A number past the end of the video raises DecodeError only when the loop gets to it, so the
+# frames before it are still given.
+# Note: errors are raised when you start looping over the result.
+def read_frames(path, indices):
     indices = list(indices)
     cap = _open(path)
     try:

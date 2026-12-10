@@ -152,152 +152,124 @@ ANALYSIS_HELP = {
         "color."
     ),
     "Black bars": (
-        "Solid black bars along the edges of the picture: at the top and "
-        "bottom (letterbox, common with widescreen film) or at the sides "
-        "(pillarbox, common with tall phone video on a wide screen). Each "
-        "number is how thick the bar is as a share of the picture's height "
-        "or width. It says None if there are no bars. The other "
-        "measurements here leave the bars out, so they describe the "
-        "picture itself. A very dark scene with pure black edges can look "
-        "like bars."
+        "Solid black bars along the edges of the picture: top and bottom "
+        "(letterbox) or at the sides (pillarbox). Each number is how thick "
+        "the bar is as a share of the picture's height or width. It says "
+        "None if there are no bars. The other measurements leave the bars "
+        "out, so they describe the picture itself."
     ),
 }
 
 # Shown when hovering over the histogram chart.
 HISTOGRAM_HELP = (
     "A histogram of the picture's brightness. Each bar shows how many "
-    "pixels have that brightness, from black on the left to white on the "
-    "right. Tall bars on the left mean a dark image and on the right a "
+    "pixels have that brightness, from black on the left to white on "
+    "the right. Tall bars on the left mean a dark image, on the right a "
     "bright one. A bar running all the way up at either end means "
-    "clipping. The faint lines mark the dark, mid and bright thirds. "
-    "Black bars around the picture are left out."
+    "clipping. The faint lines mark the dark, mid and bright thirds."
 )
 
 # Shown when hovering over the exposure warnings checkbox and its legend.
 EXPOSURE_HELP = (
     "Paints the parts of the picture where detail is lost. Blue marks "
-    "crushed blacks: areas that are pure black or very close to it. Red "
-    "marks blown highlights: areas that are pure white or very close to "
-    "it. These are the same pixels counted in the Crushed blacks and Blown "
-    "highlights numbers. Black bars around the picture are not painted."
+    "crushed blacks (pure black or very close) and red marks blown "
+    "highlights (pure white or very close). These are the same pixels "
+    "counted in the Crushed blacks and Blown highlights numbers. Black "
+    "bars are not painted."
 )
 
 # Shown when hovering over the grid checkbox.
 GRID_HELP = (
-    "Draws a grid over the frame preview: two lines across and two down, "
-    "dividing the picture into nine equal parts (the rule of thirds). Use "
-    "it to check how a shot is framed, for example whether a subject sits "
-    "on a line or whether the horizon is level. It is only drawn on screen "
-    "and does not change the video or any of the measurements."
+    "Draws a grid over the frame preview: two lines across and two "
+    "down, dividing the picture into nine equal parts (the rule of "
+    "thirds). Use it to check how a shot is framed. It is only drawn on "
+    "screen and doesn't change the video or any measurements."
 )
 
 # Shown when hovering over the waveform.
 WAVEFORM_HELP = (
     "Shows how bright the picture is at each position across its width. "
-    "The left edge of the graph is the left edge of the picture and the "
-    "right edge is the right edge. Up is brighter: the bottom is pure "
-    "black and the top is pure white, with lines at 25%, 50% and 75%. "
-    "Each column of the graph is a brightness histogram for that part of "
-    "the picture, and the brighter the trace, the more of the picture "
-    "sits at that level. A bright window on the right shows up as a "
-    "bright patch at the top right. Black bars around the picture are "
-    "left out."
+    "The left edge of the graph is the left edge of the picture, and "
+    "the right edge is the right edge. Up is brighter: the bottom is "
+    "pure black and the top is pure white. The brighter the trace, the "
+    "more of the picture sits at that level. Black bars are left out."
 )
 
 # Shown when hovering over the vectorscope.
 VECTORSCOPE_HELP = (
     "Shows which colors are in the picture and how strong they are. "
     "Every pixel is placed on a color map: gray and white land in the "
-    "middle, and the more vivid a color is, the farther from the middle "
-    "it sits. The direction tells you the color. The six small colored "
-    "boxes mark where pure red, yellow, green, cyan, blue and magenta "
-    "would land. A cloud leaning toward one box means the picture has a "
-    "color cast. A tight blob in the middle means muted colors or black "
-    "and white. The brighter the trace, the more pixels sit there. Black "
-    "bars around the picture are left out."
+    "middle, and the more vivid a color, the farther from the middle it "
+    "sits. The direction tells you which color. The small boxes mark "
+    "where pure red, yellow, green, cyan, blue and magenta land. A "
+    "cloud leaning toward one box means a color cast. Black bars are "
+    "left out."
 )
 
 # Shown when hovering over the color palette.
 PALETTE_HELP = (
-    "The main colors of the picture, found by grouping similar-looking "
-    "pixels together and averaging each group. Each tile shows one color "
-    "with its share of the picture, biggest first. The thin strip along "
-    "the bottom is split by those shares, so you can see how much of the "
-    "picture each color really covers. Black bars around the picture are "
-    "left out. A picture with only a few different colors shows fewer "
-    "than five."
+    "The main colors of the picture, found by grouping similar pixels "
+    "and averaging each group. Each tile shows one color and its share "
+    "of the picture, biggest first. The strip along the bottom is split "
+    "by those shares. A picture with only a few different colors shows "
+    "fewer than five. Black bars are left out."
 )
 
 # Shown when hovering over the segment boxes and the band under the slider.
 SEGMENT_HELP = (
-    "Choose the stretch of the video to work on. Type frame numbers into "
-    "Start and End, or move the slider to a frame and press Use current. "
-    "The drop-down on the right switches the boxes between frame numbers "
-    "and times (minutes:seconds, such as 1:30.5); a time is rounded to the "
-    "nearest frame. The blue band under the slider shows the chosen stretch, and "
-    "the white tick shows the frame you are looking at. Analyses such as "
-    "the color barcode use only this segment. At first the whole video is "
-    "chosen."
+    "Choose the stretch of the video to work on. Type frame numbers "
+    "into Start and End, or move the slider to a frame and press Use "
+    "current. The drop-down switches the boxes between frame numbers "
+    "and times (such as 1:30.5). The blue band under the slider shows "
+    "the chosen stretch, and the white tick shows the frame you are "
+    "looking at. Analyses only use this segment. At first the whole "
+    "video is chosen."
 )
 
 # Shown when hovering over the color barcode and the button that builds it.
 BARCODE_HELP = (
-    "The chosen segment as one strip of color. Press Analyze to build it. "
-    "The segment is sampled at evenly spaced moments, and each stripe is "
-    "the average color of one moment, from the start of the segment on the "
-    "left to its end on the right. It shows at a glance how the colors and "
-    "the brightness change over time: a warm scene next to a cold one, a "
-    "long dark stretch, a change of location. The white line marks the "
-    "frame you are looking at, when it is inside the segment. Click or drag "
-    "on the strip to jump to that moment. Black bars around the picture are "
-    "left out."
+    "The chosen segment as one strip of color. Press Analyze to build "
+    "it. Each stripe is the average color of one moment, from the start "
+    "of the segment on the left to its end on the right, so you can see "
+    "how the colors and brightness change over time. The white line "
+    "marks the frame you are looking at. Click or drag on the strip to "
+    "jump to that moment. Black bars are left out."
 )
 
 # Shown when hovering over the brightness barcode.
 BRIGHTNESS_BARCODE_HELP = (
     "The same stripes as the color barcode, but showing only how bright "
-    "each moment is: black for a dark moment, white for a bright one, grays "
-    "in between. It is built from the same analysis, so it appears with the "
-    "color barcode. Use it to see the rhythm of light and dark: a long "
-    "dark stretch, a sudden flash, a slow fade. The white line marks the "
-    "frame you are looking at. Click or drag on the strip to jump to that "
-    "moment. Black bars around the picture are left out."
+    "each moment is: black for dark, white for bright. It appears with "
+    "the color barcode, from the same analysis. Use it to see the "
+    "rhythm of light and dark, like a long dark stretch or a sudden "
+    "flash. Click or drag on the strip to jump to that moment."
 )
 
 # Shown when hovering over the shot list and the Detect shots button.
 SHOTS_HELP = (
     "A shot is an unbroken run of film between two cuts. Press Detect "
-    "shots to find the cuts in the chosen segment: every frame is compared "
-    "with the one before it, and a sudden change of picture that stands out "
-    "from the frames around it is a cut. The table lists each shot with its "
-    "first and last frame and how long it lasts. Click a row to jump to "
-    "that shot. Under it are the average, median, shortest and longest shot, "
-    "and the cutting pace in cuts per minute. The yellow marks on the band "
-    "under the slider show where the cuts are. Only hard cuts are found: "
-    "a slow fade or dissolve changes the picture gradually, so it is not "
-    "counted, and neither is a cut on the very first frame of the segment. "
-    "Quick camera moves and flashes are not mistaken for cuts."
+    "shots to find the cuts in the chosen segment: every frame is "
+    "compared with the one before it, and a sudden change that stands "
+    "out from the frames around it is a cut. The table lists each shot "
+    "with its first and last frame and its length. Click a row to jump "
+    "to that shot. Under it are the average, median, shortest and "
+    "longest shot, and the cuts per minute. The yellow marks under the "
+    "slider show where the cuts are. Only hard cuts are found, not slow "
+    "fades or dissolves."
 )
 
 # Shown when hovering over the motion strip and the Analyze motion button.
 MOTION_HELP = (
-    "How much things move in the picture, over the chosen segment. Press "
-    "Analyze motion to measure it. At evenly spaced moments, a frame is "
-    "compared with the one after it, and the program follows how far every "
-    "part of the picture has moved (this is called optical flow). The "
-    "stripe's value is the average distance, as a share of the picture's "
-    "width and scaled to one second, so 10 means things cross a tenth of "
-    "the picture in a second. It does not depend on the frame rate or the "
-    "resolution. On the strip, dark purple is still, then blue, teal and "
-    "green, and yellow is fast (50 or more). Gray stripes fell on a cut, "
-    "where the picture is replaced and nothing can be followed, and they "
-    "are left out of the numbers. Washed-out stripes are rough estimates: "
-    "footage such as flames, smoke, water spray or flicker changes "
-    "completely from frame to frame, so the program cannot follow it "
-    "precisely, but it is still counted as lively. A camera move shows as motion everywhere, and so does a "
-    "moving subject. Black bars around the picture are left out. The line "
-    "under the strip gives the average and the busiest and calmest "
-    "moments. Click or drag on the strip to jump to that moment."
+    "How much things move in the picture. Press Analyze motion to "
+    "measure it. At evenly spaced moments, a frame is compared with the "
+    "next one to see how far every part of the picture moved (optical "
+    "flow). The value is that distance as a share of the picture's "
+    "width per second, so 10 means things cross a tenth of the picture "
+    "in a second. Dark purple is still and yellow is fast (50 or more). "
+    "Gray stripes are cuts and are left out of the numbers. Washed-out "
+    "stripes are rough estimates, for chaotic footage like flames, "
+    "smoke or flicker. Click or drag on the strip to jump to that "
+    "moment."
 )
 
 

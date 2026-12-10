@@ -6,8 +6,8 @@ import cv2
 from PySide6.QtCore import Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QFormLayout, QGridLayout,
-    QSizePolicy, QPushButton, QLabel, QFileDialog, QMessageBox, QProgressBar,
+    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
+    QLabel, QFileDialog, QMessageBox,
     QSlider, QSpinBox, QCheckBox, QComboBox, QStackedWidget,
 )
 
@@ -88,21 +88,21 @@ SHOTS_TEXT = "Detect shots"
 MOTION_TEXT = "Analyze motion"
 
 
+# Shows 'unknown' for missing values instead of 'None'.
 def fmt(value, template="{}"):
-    """Show 'unknown' for missing values instead of 'None'."""
     return "unknown" if value is None else template.format(value)
 
 
+# Turns a channel count into a label: 1 -> 'Mono', 2 -> 'Stereo', 6 -> '6 channels'.
 def channel_label(channels):
-    """1 -> 'Mono', 2 -> 'Stereo', 6 -> '6 channels'."""
     if channels is None:
         return "unknown"
     names = {1: "Mono", 2: "Stereo"}
     return names.get(channels, f"{channels} channels")
 
 
+# Says in plain words whether the audio and video lengths match.
 def audio_length_text(info):
-    """Say whether the audio and video lengths match, in plain words."""
     diff = info.audio_length_diff
     if diff is None:
         return "unknown"
@@ -113,15 +113,15 @@ def audio_length_text(info):
     return f"Audio is {diff:.2f} s longer"
 
 
+# Dominant hue text for the panel: 'Purple (275°)', or 'None' if the frame is neutral.
 def hue_text(degrees):
-    """Dominant hue for the panel: 'Purple (275\u00b0)', or 'None' if neutral."""
     if degrees is None:
         return "None (neutral)"
     return f"{hue_name(degrees)} ({degrees:.0f}\u00b0)"
 
 
+# Black bars text for the panel: 'None', 'Top/bottom 12.5 %', 'Left 5.0 %'...
 def bars_text(bars):
-    """Black bars for the panel: 'None', 'Top/bottom 12.5 %', 'Left 5.0 %'..."""
     if not bars.any:
         return "None"
 
@@ -141,8 +141,8 @@ def bars_text(bars):
     return text[0].upper() + text[1:]              # only the first word is capitalized
 
 
+# The line of numbers under the motion strip.
 def motion_text(summary):
-    """The line under the motion strip."""
     text = (f"Motion: average {summary.average:.1f} % of the picture width per second, "
             f"busiest {summary.peak:.1f} at frame {summary.peak_frame}, "
             f"calmest {summary.calmest:.1f} at frame {summary.calmest_frame}")
@@ -156,25 +156,23 @@ def motion_text(summary):
     return text
 
 
+# Turns a (B, G, R) color into '#rrggbb', for styling the legend.
 def bgr_hex(color):
-    """A (B, G, R) color as '#rrggbb', for styling the legend."""
     blue, green, red = color
     return f"#{red:02x}{green:02x}{blue:02x}"
 
 
+# Gives the hue at full strength as '#rrggbb', for the little color square.
+# It's always fully vivid and bright, so it stays easy to see even when the frame itself is dark.
+# (0 is red, 120 green, 240 blue.)
 def hue_color(degrees):
-    """The hue at full strength as '#rrggbb', for the little color square.
-
-    It is always fully vivid and bright, so it stays easy to see even when
-    the frame itself is dark. (0 is red, 120 green, 240 blue.)
-    """
     red, green, blue = colorsys.hsv_to_rgb((degrees % 360) / 360, 1.0, 1.0)
     return "#{:02x}{:02x}{:02x}".format(
         round(red * 255), round(green * 255), round(blue * 255))
 
 
+# Gets the number of the video's last frame, or None if we can't tell.
 def last_frame_index(info):
-    """Number of the video's last frame, or None if we can't tell."""
     if info.frame_count:
         return info.frame_count - 1
     if info.duration > 0 and info.fps > 0:
@@ -182,16 +180,15 @@ def last_frame_index(info):
     return None
 
 
+# Makes a small bold caption that goes above a group of values.
 def heading(text):
-    """A small bold caption above a group of values."""
     label = QLabel(text)
     label.setStyleSheet(f"font-weight: bold; color: {MUTED};")
     return label
 
 
+# Shrinks an OpenCV frame (a B, G, R array) to fit the preview box. It never enlarges it.
 def shrink_for_preview(image):
-    """Shrink an OpenCV frame (a B, G, R array) to fit the preview box.
-    Never enlarges it."""
     h, w = image.shape[:2]
     scale = min(PREVIEW_W / w, PREVIEW_H / h, 1.0)
     if scale < 1.0:
@@ -202,16 +199,16 @@ def shrink_for_preview(image):
     return image
 
 
+# Shrinks an OpenCV frame to fit the preview box and turns it into a QImage.
 def frame_to_qimage(image):
-    """Shrink an OpenCV frame to fit the preview box and turn it into a QImage."""
     image = shrink_for_preview(image)
     h, w = image.shape[:2]
     qimage = QImage(image.data, w, h, image.strides[0], QImage.Format.Format_BGR888)
     return qimage.copy()   # copy, so the QImage owns its pixels
 
 
+# Runs probe() in the background so the window stays responsive.
 class ProbeThread(QThread):
-    """Runs probe() in the background so the window stays responsive."""
     progress = Signal(int)    # 0-100, or -1 when the amount of work is unknown
     done = Signal(object)     # the finished VideoInfo
     failed = Signal(str)      # an error message to show the user
@@ -231,9 +228,8 @@ class ProbeThread(QThread):
             self.done.emit(info)
 
 
+# Reads one frame in the background, turns it into a QImage and measures it.
 class FrameThread(QThread):
-    """Reads one frame in the background, turns it into a QImage and
-    measures it."""
     # video path, frame number, QImage, FrameStats (None if measuring failed)
     # and the QImage with exposure warnings painted on (None if that failed)
     loaded = Signal(str, int, object, object, object)
@@ -268,13 +264,10 @@ class FrameThread(QThread):
         self.loaded.emit(self.path, self.index, image, stats, overlay)
 
 
+# Measures the stripes of the color barcode of one segment in the background.
+# Every signal carries a generation number, so the window can tell results for the video
+# that is open now from late ones for a video it has left.
 class BarcodeThread(QThread):
-    """Measures the stripes of the color barcode of one segment in the
-    background.
-
-    Every signal carries a generation number, so the window can tell results
-    for the video that is open now from late ones for a video it has left.
-    """
     updated = Signal(int, object)     # generation, the stripes measured so far
     done = Signal(int, object)        # generation, all the stripes
     failed = Signal(int, str)         # generation, an error message
@@ -302,12 +295,9 @@ class BarcodeThread(QThread):
                 self.done.emit(self.generation, colors)
 
 
+# Finds the shots of one segment in the background. Like the barcode thread, every signal
+# carries a generation number so late results from an older run are recognized.
 class ShotThread(QThread):
-    """Finds the shots of one segment in the background.
-
-    Like the barcode thread, every signal carries a generation number so
-    late results for an older run are recognized.
-    """
     progress = Signal(int, int)       # generation, percent done
     done = Signal(int, object)        # generation, a SegmentShots
     failed = Signal(int, str)         # generation, an error message
@@ -336,8 +326,8 @@ class ShotThread(QThread):
                 self.done.emit(self.generation, result)
 
 
+# Measures the motion strip of one segment in the background.
 class MotionThread(QThread):
-    """Measures the motion strip of one segment in the background."""
     updated = Signal(int, object)     # generation, the values so far
     done = Signal(int, object)        # generation, a MotionData
     failed = Signal(int, str)         # generation, an error message
@@ -730,8 +720,8 @@ class MainWindow(QMainWindow):
             return  # the user cancelled
         self.open_path(path)
 
+    # Starts reading this video file (chosen in the dialog or dropped onto the window).
     def open_path(self, path):
-        """Start reading this video file (chosen in the dialog or dropped)."""
         self.current_path = path
         self.clear_info()
         self.clear_preview()
@@ -748,9 +738,9 @@ class MainWindow(QMainWindow):
 
     # ---------- dropping a video on the window ----------
 
+    # Gives the path of the first video file in what is being dragged, or None.
     @staticmethod
     def dropped_video(mime):
-        """The path of the first video file in what is being dragged, or None."""
         if not mime.hasUrls():
             return None
         for url in mime.urls():
@@ -861,8 +851,8 @@ class MainWindow(QMainWindow):
         self.refresh_controls()
         self.clear_analysis()
 
+    # Shows the little color square for this hue, or hides it for None.
     def set_hue_swatch(self, degrees):
-        """Show the little color square for this hue, or hide it for None."""
         if degrees is None:
             self.hue_swatch.hide()
             return
@@ -870,8 +860,8 @@ class MainWindow(QMainWindow):
             f"background-color: {hue_color(degrees)}; border: 1px solid #888888;")
         self.hue_swatch.show()
 
+    # Shows the chart that's picked in the drop-down.
     def on_scope_changed(self, position):
-        """Show the chart picked in the drop-down."""
         self.scope_stack.setCurrentIndex(position)
         self.scope_selector.setToolTip(self.scope_tips[position])
 
@@ -961,16 +951,16 @@ class MainWindow(QMainWindow):
         if self.info is not None:
             self.segment_picker.set_last(self.wanted_index)
 
+    # The one Analyze button: starts the analysis, or cancels it while it runs.
     def on_analyze_clicked(self):
-        """The one button: start the analysis, or cancel it while it runs."""
         if self.barcode_running:
             self.cancel_barcode()
         elif self.info is not None:
             first, last = self.segment_picker.segment()
             self.start_barcode(first, last)
 
+    # Starts measuring the barcode of frames first..last in the background.
     def start_barcode(self, first, last):
-        """Start measuring the barcode of frames first..last in the background."""
         self.stop_barcode()
         total = barcode_columns(first, last)
         self.barcode_view.begin(first, last, total, "Building the color barcode...")
@@ -989,28 +979,28 @@ class MainWindow(QMainWindow):
         # Low priority, so the slider and the preview stay quick meanwhile
         thread.start(QThread.Priority.LowPriority)
 
+    # Stops any barcode that's being measured. Its late results are ignored.
     def stop_barcode(self):
-        """Stop any barcode being measured. Its late results are ignored."""
         self.barcode_generation += 1
         if self.barcode_thread is not None and self.barcode_thread.isRunning():
             self.barcode_thread.requestInterruption()
 
+    # The user pressed Cancel: drops the half-finished barcode.
     def cancel_barcode(self):
-        """The user pressed Cancel: drop the half-finished barcode."""
         self.stop_barcode()
         self.end_barcode_run()
         self.barcode_view.clear("Cancelled. Press Analyze to build it.")
         self.brightness_view.clear("Cancelled. Press Analyze to build it.")
         self.barcode_status.setText("Cancelled")
 
+    # Goes back to the state where a new analysis can be started.
     def end_barcode_run(self):
-        """Go back to the state where a new analysis can be started."""
         self.barcode_running = False
         self.refresh_controls()
 
+    # Switches the segment boxes and the three buttons on or off. Only one analysis runs
+    # at a time, because all of them read the video.
     def refresh_controls(self):
-        """Switch the segment boxes and the three buttons on or off. Only one
-        analysis runs at a time, because all of them read the video."""
         is_open = self.info is not None
         running = {"barcode": self.barcode_running, "shots": self.shots_running,
                    "motion": self.motion_running}
@@ -1031,16 +1021,16 @@ class MainWindow(QMainWindow):
 
     # ---------- measuring the motion of the segment ----------
 
+    # The one motion button: starts measuring motion, or cancels while it runs.
     def on_motion_clicked(self):
-        """The one button: start measuring motion, or cancel while it runs."""
         if self.motion_running:
             self.cancel_motion()
         elif self.info is not None:
             first, last = self.segment_picker.segment()
             self.start_motion(first, last)
 
+    # Starts measuring the motion of frames first..last in the background.
     def start_motion(self, first, last):
-        """Start measuring the motion of frames first..last in the background."""
         self.stop_motion()
         if last <= first:
             self.motion_view.clear("Motion needs a segment of at least two frames")
@@ -1060,8 +1050,8 @@ class MainWindow(QMainWindow):
         self.motion_thread = thread
         thread.start(QThread.Priority.LowPriority)
 
+    # Stops any motion measurement. Its late results are ignored.
     def stop_motion(self):
-        """Stop any motion measurement. Its late results are ignored."""
         self.motion_generation += 1
         if self.motion_thread is not None and self.motion_thread.isRunning():
             self.motion_thread.requestInterruption()
@@ -1101,16 +1091,16 @@ class MainWindow(QMainWindow):
 
     # ---------- finding the shots of the segment ----------
 
+    # The one shots button: starts finding shots, or cancels while it runs.
     def on_shots_clicked(self):
-        """The one button: start finding shots, or cancel while it runs."""
         if self.shots_running:
             self.cancel_shots()
         elif self.info is not None:
             first, last = self.segment_picker.segment()
             self.start_shots(first, last)
 
+    # Starts finding the shots of frames first..last in the background.
     def start_shots(self, first, last):
-        """Start finding the shots of frames first..last in the background."""
         self.stop_shots()
         self.segment_band.set_cuts([])
         self.shot_list.clear("Looking for cuts... 0 %")
@@ -1124,8 +1114,8 @@ class MainWindow(QMainWindow):
         self.shots_thread = thread
         thread.start(QThread.Priority.LowPriority)
 
+    # Stops any shot detection. Its late results are ignored.
     def stop_shots(self):
-        """Stop any shot detection. Its late results are ignored."""
         self.shots_generation += 1
         if self.shots_thread is not None and self.shots_thread.isRunning():
             self.shots_thread.requestInterruption()
@@ -1235,8 +1225,8 @@ class MainWindow(QMainWindow):
         self.show_current_picture()
         self.show_analysis(stats)
 
+    # Shows the preview, with exposure warnings if the box is ticked.
     def show_current_picture(self):
-        """Show the preview, with exposure warnings if the box is ticked."""
         warnings_on = self.exposure_check.isChecked()
         self.exposure_legend.setVisible(warnings_on and self.normal_picture is not None)
         if self.normal_picture is None:

@@ -1,13 +1,18 @@
-"""Cut detection: finding where one shot ends and the next one begins.
+# Cut detection: finding where one shot ends and the next one begins.
+#
+# A cut is a sudden change of picture between two neighboring frames. For every frame we measure how
+# much the picture changed since the frame before it (the "change score"). A cut is a frame whose
+# score is both high and much higher than the frames around it. Frames in between aren't touched, so
+# a fast camera move that changes every frame a little isn't mistaken for a cut. Slow dissolves and
+# fades change the picture gradually, so they aren't found. Only hard cuts are.
 
-A cut is a sudden change of picture between two neighboring frames. For
-every frame we measure how much the picture changed since the frame before
-it (the "change score"). A cut is a frame whose score is both high and much
-higher than the frames around it. Frames in between are not touched, so a
-fast camera move that changes every frame a little is not mistaken for a
-cut. Slow dissolves and fades change the picture gradually, so they are not
-found. Only hard cuts are.
-"""
+# Essentially, this file determines where each shot end and where does the other begin
+# 1. Each frame is shrunk
+# 2. Each frame is then scored from 0 to 100 with the one before it
+# 0 is identical and 100 is a black to white difference.
+# Find spikes in those numbers, a cut is a frame where the score is high compared to the other comparisons around it
+# These cut positions become a list of shots
+
 from dataclasses import dataclass
 
 import cv2
@@ -37,14 +42,11 @@ MIN_SHOT_FRAMES = 3
 PROGRESS_EVERY = 20
 
 
+# Makes a small, fixed-size summary of one frame so it can be compared with another.
+# The frame is shrunk (to SIGNATURE_WIDTH) and turned into hue, saturation and value (HSV). Hue
+# becomes two numbers, the cos and sin of its angle, so red at the start and the end of the color
+# wheel counts as the same color. Everything ends up as numbers from 0 to 1.
 def signature(image):
-    """A small, fixed-size summary of one frame, to compare with another.
-
-    The frame is shrunk and turned into hue, saturation and value (HSV).
-    Hue is turned into two numbers, cos and sin of its angle, so that red at
-    the start and end of the color wheel counts as the same color. Everything
-    is kept as numbers from 0 to 1.
-    """
     if not isinstance(image, np.ndarray) or image.ndim != 3 or image.shape[2] != 3:
         raise ValueError("Expected a height x width x 3 image.")
     if image.size == 0:
@@ -62,14 +64,13 @@ def signature(image):
     return np.stack([np.cos(angle) * saturation, np.sin(angle) * saturation,
                      value], axis=-1)
 
+# This just shrinks the frames to be measured quickly
 
+
+# Works out how much the picture changed between two signatures, from 0 to 100. 0 means identical.
+# Each pixel is compared with the pixel in the same place, and the average distance is scaled so
+# all black next to all white scores 100. Color changes count too, and the score stops at 100.
 def change_score(first, second):
-    """How much the picture changed between two signatures, from 0 to 100.
-
-    0 means identical. Each pixel is compared with the pixel in the same
-    place, and the average distance is scaled so that all black next to all
-    white scores 100. Changes of color count too, and the score stops at 100.
-    """
     if first.shape != second.shape:
         # Frames of different sizes (it should not happen inside one video)
         # are compared as if they were the same size.
@@ -78,39 +79,39 @@ def change_score(first, second):
     distance = np.sqrt(((first - second) ** 2).sum(axis=-1))
     return float(min(distance.mean() * 100, 100.0))
 
+# Two of the shrunken frames go in and the change score from 0-100 comes out
+# 0 is no change, 100 is drastic
 
+# Feeds frames in one by one and reports how much each one changed.
 class ChangeMeter:
-    """Feeds frames in one by one and reports how much each one changed."""
 
     def __init__(self):
         self._last = None
 
+    # Gives the change score of this frame against the previous one. The first frame has nothing to
+    # compare with, so its score is 0.
     def add(self, image):
-        """The change score of this frame against the previous one.
-
-        The first frame has nothing to compare with, so its score is 0.
-        """
         current = signature(image)
         score = 0.0 if self._last is None else change_score(self._last, current)
         self._last = current
         return score
 
+# This remembers the signature of the previous frame to cycle through
 
+
+# Gives the change score of every image in a sequence (the first is 0).
 def change_scores(images):
-    """The change score of every image in a sequence (the first is 0)."""
     meter = ChangeMeter()
     return [meter.add(image) for image in images]
 
+# This is a loop that just runs the ChangeMeter on the frames
 
+# Finds the positions in `scores` where a new shot starts. A position is a cut when its score is at
+# least `min_score` and at least `ratio` times the median score of the `neighbors` positions on
+# each side. When cuts are closer than `min_gap` positions, the strongest one is kept.
+# Position 0 is never a cut, because that's where the first shot starts.
 def find_cuts(scores, min_score=MIN_CUT_SCORE, ratio=CUT_RATIO,
               neighbors=NEIGHBOR_FRAMES, min_gap=MIN_SHOT_FRAMES):
-    """The positions in `scores` where a new shot starts.
-
-    A position is a cut when its score is at least `min_score` and at least
-    `ratio` times the median score of the `neighbors` positions on each side.
-    When cuts are closer than `min_gap` positions the strongest one is kept.
-    Position 0 is never a cut, because it is where the first shot starts.
-    """
     scores = np.asarray(scores, dtype=float)
     candidates = []
     for position in range(1, len(scores)):
@@ -133,24 +134,25 @@ def find_cuts(scores, min_score=MIN_CUT_SCORE, ratio=CUT_RATIO,
             kept.append(position)
     return kept
 
+# The list of scores goes in and a list of cuts comes out
+# Ex. [3, 52, 118]
+# The first element is never a cut
 
+# One shot: a run of frames between two cuts.
 @dataclass(frozen=True)
 class Shot:
-    """One shot: a run of frames between two cuts."""
     number: int          # 1 for the first shot, and so on
     start: int           # first frame (frame number in the video)
     end: int             # last frame, included
     frames: int          # how many frames long
     seconds: float       # how long it lasts
 
+# A class for one shot, with its number, start frame, end frame, length in frames and length in seconds.
 
+# Turns cut frame numbers into a list of shots. `cut_frames` are the frame numbers where new shots
+# start. They have to be inside the segment, after its first frame. The shots then cover every
+# frame from `first_frame` to `last_frame` with no gaps.
 def shots_from_cuts(cut_frames, first_frame, last_frame, fps):
-    """Turn cut frame numbers into a list of shots.
-
-    `cut_frames` are the frame numbers where new shots start. They must lie
-    inside the segment, after its first frame. The shots then cover every
-    frame from `first_frame` to `last_frame` with no gaps.
-    """
     if fps <= 0:
         raise ValueError("The frame rate must be above 0.")
     if last_frame < first_frame:
@@ -165,10 +167,12 @@ def shots_from_cuts(cut_frames, first_frame, last_frame, fps):
                  seconds=(e - s + 1) / fps)
             for i, (s, e) in enumerate(zip(starts, ends))]
 
+# Cut frame numbers go in and a list of Shot objects comes out.
+# The shots cover every frame with no gaps. A cut at frame 52 means one shot ends at 51 and the next starts at 52.
 
+# Numbers that describe all the shots together.
 @dataclass(frozen=True)
 class ShotSummary:
-    """Numbers that describe all the shots together."""
     count: int
     average: float       # seconds
     median: float        # seconds
@@ -176,9 +180,11 @@ class ShotSummary:
     longest: float       # seconds
     cuts_per_minute: float
 
+# This produces the summary of shots to be displayed
 
+
+# Works out the average, median, shortest and longest shot, and the cutting pace (cuts per minute).
 def summarize_shots(shots):
-    """Average, median, shortest and longest shot, and cutting pace."""
     if not shots:
         raise ValueError("There are no shots to summarize.")
     lengths = np.array([shot.seconds for shot in shots])
@@ -193,12 +199,9 @@ def summarize_shots(shots):
     )
 
 
+# Finds the shots in a run of decoded frames. `frames` is any iterable of decode.Frame objects
+# (every frame, in order). Returns (shots, scores), where scores holds one change score per frame.
 def detect_shots(frames, fps):
-    """Find the shots in a run of decoded frames.
-
-    `frames` is any iterable of decode.Frame objects (every frame, in order).
-    Returns (shots, scores), where scores holds one change score per frame.
-    """
     scores = []
     numbers = []
     meter = ChangeMeter()
@@ -212,10 +215,11 @@ def detect_shots(frames, fps):
                             numbers[0], numbers[-1], fps)
     return shots, scores
 
+# This simply runs the whole chain of functions
 
+# The shots found in one segment of a video.
 @dataclass(frozen=True)
 class SegmentShots:
-    """The shots found in one segment of a video."""
     first: int                 # first frame looked at
     last: int                  # last frame looked at
     shots: list                # the Shot records, in order
@@ -223,18 +227,14 @@ class SegmentShots:
     cuts: list                 # frame numbers where a new shot starts
 
 
+# Reads frames first..last of a video and finds the shots in them. on_progress(percent) is called
+# every few frames (PROGRESS_EVERY) with a whole number from 0 to 100. should_stop() is checked
+# after every frame, and if it returns True nothing is returned (None). Every frame of the segment
+# is read, one after another.
+# If frames can't be read partway through (some videos report more frames than they hold), the
+# shots in the frames that were read are given. DecodeError is only raised if not even one frame
+# could be read.
 def detect_segment_shots(path, first, last, fps, on_progress=None, should_stop=None):
-    """Read frames first..last of a video and find the shots in them.
-
-    on_progress(percent) is called every few frames, with a whole number from
-    0 to 100. should_stop() is checked after every frame, and when it returns
-    True nothing is returned (None). Every frame of the segment is read, one
-    after another.
-
-    If frames can't be read part of the way through (some videos report more
-    frames than they hold), the shots in the frames that were read are given.
-    Only if not even one frame could be read is the DecodeError raised.
-    """
     if first < 0 or last < first:
         raise ValueError("The segment must be a range of frames, start first.")
     length = last - first + 1
