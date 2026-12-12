@@ -48,10 +48,10 @@ ROUGH_GRAY = 110
 # The color of a stripe where no motion could be measured (a cut)
 UNKNOWN_BGR = (68, 68, 68)
 
-# Colors of the strip, from still to fast: dark purple, blue, teal, green, yellow.
+# Colors of the strip, from still to fast: blue, light blue, yellow, orange, red.
 # They are given as (blue, green, red).
 _STOPS = np.array([
-    (84, 1, 68), (139, 82, 59), (140, 145, 33), (98, 201, 94), (37, 231, 253),
+    (180, 117, 69), (219, 191, 145), (144, 224, 254), (89, 141, 252), (39, 48, 215),
 ], dtype=float)
 
 
@@ -282,8 +282,8 @@ def summarize_motion(data):
     )
 
 
-# Makes the colors of the motion strip: an (n x 3) uint8 array in B, G, R order. 0 is dark purple
-# and `full` (MOTION_FULL) and above is yellow, with blue, teal and green in between. Stripes with
+# Makes the colors of the motion strip: an (n x 3) uint8 array in B, G, R order. 0 is blue and
+# `full` (MOTION_FULL) and above is red, with light blue, yellow and orange in between. Stripes with
 # no value (NaN) are gray. Stripes marked in `rough` (an array of True/False) get the same colors,
 # washed out.
 def motion_colors(values, full=MOTION_FULL, rough=None):

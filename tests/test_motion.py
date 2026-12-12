@@ -346,10 +346,10 @@ def test_a_summary_of_nothing_is_rejected():
 
 # ---------- the colors ----------
 
-def test_still_is_dark_purple_and_fast_is_yellow():
+def test_still_is_blue_and_fast_is_red():
     colors = motion_colors([0.0, MOTION_FULL])
-    assert tuple(colors[0]) == (84, 1, 68)
-    assert tuple(colors[1]) == (37, 231, 253)
+    assert tuple(colors[0]) == (180, 117, 69)
+    assert tuple(colors[1]) == (39, 48, 215)
 
 
 def test_faster_than_the_top_of_the_scale_is_drawn_the_same():

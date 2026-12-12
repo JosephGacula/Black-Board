@@ -265,7 +265,7 @@ MOTION_HELP = (
     "next one to see how far every part of the picture moved (optical "
     "flow). The value is that distance as a share of the picture's "
     "width per second, so 10 means things cross a tenth of the picture "
-    "in a second. Dark purple is still and yellow is fast (50 or more). "
+    "in a second. Blue is still and red is fast (50 or more). "
     "Gray stripes are cuts and are left out of the numbers. Washed-out "
     "stripes are rough estimates, for chaotic footage like flames, "
     "smoke or flicker. Click or drag on the strip to jump to that "
