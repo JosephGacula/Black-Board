@@ -1,9 +1,10 @@
 """Small building blocks of the main window: a titled card, and the arrow
 shaped buttons that run along the top."""
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
-from PySide6.QtGui import QColor, QFontMetrics, QPainter, QPainterPath, QPen, QPixmap, QPolygonF, QRegion
+from PySide6.QtGui import QColor, QFontMetrics, QPainter, QPainterPath, QPen, QPolygonF, QRegion
 from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton, QSizePolicy, QVBoxLayout,
+    QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton, QSizePolicy, QSlider, QStyle,
+    QStyleOptionSlider, QVBoxLayout,
 )
 
 from blackboard.ui import theme
@@ -350,3 +351,26 @@ class PreviewLabel(QLabel):
                 y = top + round(height * row / self.GRID_ROWS)
                 painter.drawLine(left, y, left + width, y)
         painter.end()
+
+
+
+# A slider that jumps to the spot you click on its track, instead of moving a page at a time.
+# Clicking on the handle still drags it as usual, and dragging after a click on the track carries
+# on from there. This does not depend on which style the computer is using.
+class ClickSlider(QSlider):
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton and self.isEnabled():
+            option = QStyleOptionSlider()
+            self.initStyleOption(option)
+            style = self.style()
+            groove = style.subControlRect(
+                QStyle.ComplexControl.CC_Slider, option, QStyle.SubControl.SC_SliderGroove, self)
+            handle = style.subControlRect(
+                QStyle.ComplexControl.CC_Slider, option, QStyle.SubControl.SC_SliderHandle, self)
+            point = event.position().toPoint()
+            if not handle.contains(point):                    # not on the handle: jump there
+                span = max(groove.width() - handle.width(), 1)
+                spot = point.x() - groove.x() - handle.width() // 2
+                self.setValue(QStyle.sliderValueFromPosition(
+                    self.minimum(), self.maximum(), spot, span, self.invertedAppearance()))
+        super().mousePressEvent(event)                        # the handle is now under the mouse, so dragging works

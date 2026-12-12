@@ -8,7 +8,7 @@ from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
     QLabel, QFileDialog, QMessageBox,
-    QSlider, QSpinBox, QCheckBox, QComboBox, QStackedWidget,
+    QSpinBox, QCheckBox, QComboBox, QStackedWidget,
 )
 
 from blackboard.analyze import (
@@ -33,7 +33,7 @@ from blackboard.ui.theme import MUTED
 from blackboard.ui.vectorscope_view import VectorscopeView
 from blackboard.ui.waveform_view import WaveformView
 from blackboard.ui.widgets import (
-    Card, ChevronButton, ClapperProgressBar, ElidedLabel, PreviewLabel, StepButton,
+    Card, ChevronButton, ClapperProgressBar, ClickSlider, ElidedLabel, PreviewLabel, StepButton,
 )
 
 FIELD_NAMES = ["Codec", "Profile", "Resolution", "Frame rate", "Duration",
@@ -445,7 +445,7 @@ class MainWindow(QMainWindow):
         self.preview = PreviewLabel()
         self.preview.setStyleSheet("background-color: #111; color: #aaa;")
 
-        self.frame_slider = QSlider(Qt.Orientation.Horizontal)
+        self.frame_slider = ClickSlider(Qt.Orientation.Horizontal)
         self.frame_spin = QSpinBox()
         # Keep the slider and the number box in step with each other
         self.frame_slider.valueChanged.connect(self.frame_spin.setValue)

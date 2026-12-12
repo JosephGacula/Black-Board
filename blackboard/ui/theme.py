@@ -34,8 +34,6 @@ QCheckBox::indicator {{ width: 14px; height: 14px; border: 1px solid {MUTED}; bo
 QCheckBox::indicator:hover {{ border-color: {TEXT}; }}
 QCheckBox::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT}; }}
 QCheckBox::indicator:disabled {{ border-color: {DISABLED_TEXT}; }}
-QProgressBar {{ background: {CARD}; border: none; border-radius: 3px; max-height: 6px; }}
-QProgressBar::chunk {{ background: {ACCENT}; border-radius: 3px; }}
 QScrollBar:vertical {{ background: {WINDOW}; width: 10px; }}
 QScrollBar::handle:vertical {{ background: {CARD_BORDER}; border-radius: 5px; min-height: 24px; }}
 QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; width: 0; }}
