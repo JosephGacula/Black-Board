@@ -1,4 +1,6 @@
 import json # Used to read the JSON text provided by ffprobe
+import os # Used to check that a file can be run
+import shutil # Used to look for ffprobe on the PATH
 import subprocess # Used to launch ffprobe
 from dataclasses import dataclass # Used to bring in a decorator that turns VideoInfo into a data class
 from fractions import Fraction # Exact fractions, used to parse the frame rate
@@ -8,6 +10,23 @@ from typing import Optional # Lets optional fields be "None", such as profile
 # On Windows this stops a black console window from flashing up when the
 # packaged (windowed) app runs ffprobe. It does nothing on other systems.
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+# A Mac app that is opened by double-clicking does not get the folders that Homebrew installs
+# programs into, so ffprobe is also looked for in these.
+_EXTRA_FOLDERS = ("/opt/homebrew/bin", "/usr/local/bin")
+
+
+# Finds the ffprobe program. It looks on the PATH first, then in the folders above. If it is
+# nowhere, it returns plain "ffprobe", so running it gives the usual "not found" error.
+def find_ffprobe():
+    found = shutil.which("ffprobe")
+    if found:
+        return found
+    for folder in _EXTRA_FOLDERS:
+        candidate = os.path.join(folder, "ffprobe")
+        if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return candidate
+    return "ffprobe"
 
 # How many seconds the audio and video lengths may differ and still count as
 # "matching". Audio is stored in small chunks (an AAC chunk is about 23 ms),
@@ -76,7 +95,7 @@ class ProbeError(Exception):
 # Runs ffprobe on a file with error handling
 def run_ffprobe(path):
     cmd = [
-        "ffprobe", "-v", "quiet",
+        find_ffprobe(), "-v", "quiet",
         "-print_format", "json",
         "-show_format", "-show_streams",
         str(path),
@@ -158,7 +177,7 @@ def audio_fields(streams):
 # Returns (keyframe_count, avg_gop, max_gop), or (None, None, None) if ffprobe can't report it.
 def get_gop_info(path, stream_index, total_frames=None, progress=None):
     cmd = [
-        "ffprobe", "-v", "quiet",
+        find_ffprobe(), "-v", "quiet",
         "-select_streams", str(stream_index),
         "-show_entries", "packet=flags",
         "-of", "csv=p=0",
