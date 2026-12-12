@@ -151,7 +151,8 @@ def motion_text(summary):
         text += f" ({cuts} left out)"
     if summary.rough:
         share = round(summary.rough / summary.measured * 100)
-        text += (f". {share} % of the strip, shown washed out, is a rough estimate: "
+        shown = f"{share} %" if share >= 1 else "Under 1 %"      # never say "0 %" when some are rough
+        text += (f". {shown} of the strip, shown washed out, is a rough estimate: "
                  f"the footage changes too much between frames to follow")
     return text
 
@@ -356,6 +357,27 @@ class MotionThread(QThread):
                 self.done.emit(self.generation, data)
 
 
+# A label whose text wraps. It always makes itself as tall as the wrapped text needs at its
+# current width, so no line is cut off, and never shorter than two lines.
+class WrappedLabel(QLabel):
+    def __init__(self, text=""):
+        super().__init__(text)
+        self.setWordWrap(True)
+
+    def fit_height(self):
+        two_lines = 2 * self.fontMetrics().lineSpacing() + 2
+        self.setMinimumHeight(0)       # the label's own answer can't be below its old minimum
+        self.setMinimumHeight(max(two_lines, self.heightForWidth(self.width())))
+
+    def setText(self, text):
+        super().setText(text)
+        self.fit_height()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.fit_height()
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -455,11 +477,8 @@ class MainWindow(QMainWindow):
         self.motion_view = BarcodeView()
         self.motion_view.setToolTip(motion_tip)
         self.motion_view.seek_requested.connect(self.frame_spin.setValue)
-        self.motion_status = QLabel("")
-        self.motion_status.setWordWrap(True)      # the line can be long
+        self.motion_status = WrappedLabel("")      # the line can be long, so it wraps and grows taller
         self.motion_status.setMinimumWidth(100)
-        # two lines of text: a fixed height keeps the layout from re-fitting as the text changes
-        self.motion_status.setFixedHeight(2 * self.motion_status.fontMetrics().lineSpacing() + 2)
         self.motion_status.setToolTip(motion_tip)
 
         # Finding the shots (cuts) of the segment is another step the user starts
