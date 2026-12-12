@@ -200,7 +200,6 @@ def _pair_results(path, starts, fps, should_stop=None, on_each=None):
 def build_motion(path, first, last, fps, columns=BARCODE_COLUMNS,
                  on_update=None, should_stop=None):
     starts = sorted(set(motion_starts(first, last, columns)))
-    order = {start: position for position, start in enumerate(starts)}
     shown = []
 
     def progress(start, results):

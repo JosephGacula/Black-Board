@@ -16,7 +16,7 @@ from blackboard.analyze import (
     VECTORSCOPE_SIZE, BlackBars, FrameStats, PaletteColor,
     analyze_frame, black_bar_lines, black_bars_percent, brightness_percent,
     chroma, chroma_of_color, chroma_vectorscope,
-    clipping_masks, clipping_percent, combine_histograms, contrast_percent,
+    clipping_masks, clipping_percent, contrast_percent,
     crop_bars, dominant_hue, exposure_overlay, hue_histogram, hue_name, luma,
     luma_waveform, luminance_histogram, palette_colors, prepare,
     saturation_percent, to_hsv,
@@ -347,28 +347,6 @@ def test_histogram_of_empty_array_raises():
         luminance_histogram(np.zeros((0, 0), np.uint8))
 
 
-def test_combining_histograms_adds_them_up():
-    black = luminance_histogram(gray_with_bands((0, 100)))
-    white = luminance_histogram(gray_with_bands((255, 100)))
-    both = combine_histograms([black, white])
-    assert both[0] == 100 and both[255] == 100 and both.sum() == 200
-    assert len(both) == 256
-
-
-def test_combined_histogram_describes_all_the_frames_together():
-    # Three black frames and one white frame: three quarters of all the
-    # pixels are dark
-    frames = [gray_with_bands((0, 100))] * 3 + [gray_with_bands((255, 100))]
-    combined = combine_histograms([luminance_histogram(f) for f in frames])
-    dark, mid, bright = tonal_zones_percent(combined)
-    assert (dark, mid, bright) == (pytest.approx(75), 0, pytest.approx(25))
-
-
-def test_combining_nothing_raises():
-    with pytest.raises(ValueError):
-        combine_histograms([])
-
-
 # ---------- dark / mid / bright thirds ----------
 
 def zones_of(*bands):
@@ -562,13 +540,6 @@ def test_dominant_hue_with_no_pixels_raises():
 def test_hue_histogram_of_empty_array_raises():
     with pytest.raises(ValueError):
         hue_histogram(np.zeros((0, 0, 3), np.uint8))
-
-
-def test_hue_histograms_can_be_combined_for_a_segment():
-    red = hue_histogram(to_hsv(solid(0, 0, 255)))
-    green = hue_histogram(to_hsv(solid(0, 255, 0)))
-    both = combine_histograms([red, red, green])      # two red frames, one green
-    assert circular_gap(dominant_hue(both, 3 * 64), 0) <= 2
 
 
 @pytest.mark.parametrize("degrees, name", [

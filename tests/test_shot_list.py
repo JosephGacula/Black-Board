@@ -16,7 +16,7 @@ from blackboard.decode import DecodeError
 from blackboard.explanations import SHOTS_HELP
 from blackboard.probe import probe
 from blackboard.shots import (
-    PROGRESS_EVERY, Shot, ShotSummary, detect_segment_shots, summarize_shots,
+    PROGRESS_EVERY, Shot, detect_segment_shots, summarize_shots,
 )
 from blackboard.ui.main_window import MainWindow
 from blackboard.ui.segment_picker import BAND_BACKGROUND, BAND_CUT, SegmentBand
