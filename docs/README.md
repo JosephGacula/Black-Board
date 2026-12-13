@@ -22,3 +22,12 @@ Black Board works through your video files in three stages: it probes, decodes, 
 - **Shot Detection:** Break down your video into detected straight cuts and measure its pace.
 
 Hover over any label or view in the app for a short plain-language explanation of what the tool or measurement means. Click or drag on a strip to jump to that moment in the video.
+
+## Download
+
+1. Download `Black-Board-Windows.zip` from the [latest release](https://github.com/JosephGacula/Black-Board/releases/latest).
+2. Unzip it and run `Black Board.exe`.
+
+Windows may show a SmartScreen warning because the app isn't signed. Click More info, then Run anyway.
+
+Black Board includes ffprobe from [FFmpeg](https://ffmpeg.org), licensed under the GPL. The license text is in `FFmpeg-LICENSE.txt` in the download, and the source is available from [ffmpeg.org](https://ffmpeg.org/download.html).

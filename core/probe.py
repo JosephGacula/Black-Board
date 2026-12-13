@@ -2,6 +2,7 @@ import json # Used to read the JSON text provided by ffprobe
 import os # Used to check that a file can be run
 import shutil # Used to look for ffprobe on the PATH
 import subprocess # Used to launch ffprobe
+import sys # Used to tell whether this is the packaged app, and where it keeps its files
 from dataclasses import dataclass # Used to bring in a decorator that turns VideoInfo into a data class
 from fractions import Fraction # Exact fractions, used to parse the frame rate
 from typing import Optional # Lets optional fields be "None", such as profile
@@ -16,9 +17,23 @@ _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 _EXTRA_FOLDERS = ("/opt/homebrew/bin", "/usr/local/bin")
 
 
-# Finds the ffprobe program. It looks on the PATH first, then in the folders above. If it is
+# The folder that holds the files bundled into the packaged app, or None when running from source.
+def _bundled_folder():
+    if not getattr(sys, "frozen", False):
+        return None
+    return getattr(sys, "_MEIPASS", os.path.dirname(sys.executable))
+
+
+# Finds the ffprobe program. A copy bundled with the packaged app comes first, so users do not
+# have to install FFmpeg. Then it looks on the PATH, then in the folders above. If it is
 # nowhere, it returns plain "ffprobe", so running it gives the usual "not found" error.
 def find_ffprobe():
+    folder = _bundled_folder()
+    if folder:
+        for name in ("ffprobe.exe", "ffprobe"):
+            candidate = os.path.join(folder, name)
+            if os.path.isfile(candidate):
+                return candidate
     found = shutil.which("ffprobe")
     if found:
         return found
