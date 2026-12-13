@@ -12,15 +12,15 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from blackboard.decode import DecodeError
-from blackboard.explanations import SHOTS_HELP
-from blackboard.probe import probe
-from blackboard.shots import (
+from core.decode import DecodeError
+from core.explanations import SHOTS_HELP
+from core.probe import probe
+from core.shots import (
     PROGRESS_EVERY, Shot, detect_segment_shots, summarize_shots,
 )
-from blackboard.ui.main_window import MainWindow
-from blackboard.ui.segment_picker import BAND_BACKGROUND, BAND_CUT, SegmentBand
-from blackboard.ui.shot_list import ShotListView, seconds_text, summary_text
+from core.ui.main_window import MainWindow
+from core.ui.segment_picker import BAND_BACKGROUND, BAND_CUT, SegmentBand
+from core.ui.shot_list import ShotListView, seconds_text, summary_text
 
 needs_ffmpeg = pytest.mark.skipif(
     shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None,
@@ -390,7 +390,7 @@ def test_a_late_shot_result_is_ignored(app):
     window = MainWindow()
     window.shots_generation = 5
     shots = make_shots([30, 30])
-    from blackboard.shots import SegmentShots
+    from core.shots import SegmentShots
     late = SegmentShots(0, 59, shots, summarize_shots(shots), [30])
     window.on_shots_done(4, late)
     assert window.shot_list.table.rowCount() == 0

@@ -21,9 +21,9 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from blackboard.analyze import black_bar_lines, crop_bars, luma, prepare
-from blackboard.barcode import BARCODE_COLUMNS, UPDATE_EVERY, sample_indices
-from blackboard.decode import DecodeError, read_frames
+from core.analyze import black_bar_lines, crop_bars, luma, prepare
+from core.barcode import BARCODE_COLUMNS, UPDATE_EVERY, sample_indices
+from core.decode import DecodeError, read_frames
 
 # Frames are shrunk to this width before the flow is measured. It makes the
 # measurement fast and hides film grain and compression noise.

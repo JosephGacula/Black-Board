@@ -6,8 +6,8 @@
 
 import numpy as np
 
-from blackboard.analyze import LUMA_B, LUMA_G, LUMA_R, average_color
-from blackboard.decode import DecodeError, read_frames
+from core.analyze import LUMA_B, LUMA_G, LUMA_R, average_color
+from core.decode import DecodeError, read_frames
 
 # How many stripes a barcode has (fewer for a segment with fewer frames)
 BARCODE_COLUMNS = 400

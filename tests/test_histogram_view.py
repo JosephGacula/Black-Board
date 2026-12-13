@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from blackboard.ui.histogram_view import HistogramView, bar_heights
+from core.ui.histogram_view import HistogramView, bar_heights
 
 
 @pytest.fixture(scope="module")

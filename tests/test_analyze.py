@@ -9,7 +9,7 @@ import subprocess
 import numpy as np
 import pytest
 
-from blackboard.analyze import (
+from core.analyze import (
     ANALYSIS_WIDTH, BAR_LUMA_MAX, CLIP_BLACK_MAX, CLIP_WHITE_MIN,
     EXPOSURE_BLOWN_BGR, EXPOSURE_CRUSHED_BGR, MAX_BAR_PERCENT,
     PALETTE_MERGE_DISTANCE, PALETTE_SAMPLE, PALETTE_SIZE, WAVEFORM_COLUMNS, ZONE_DARK_MAX, ZONE_MID_MAX,
@@ -22,7 +22,7 @@ from blackboard.analyze import (
     saturation_percent, to_hsv,
     tonal_zones_percent,
 )
-from blackboard.decode import read_frame
+from core.decode import read_frame
 
 needs_ffmpeg = pytest.mark.skipif(
     shutil.which("ffmpeg") is None, reason="ffmpeg is not installed"

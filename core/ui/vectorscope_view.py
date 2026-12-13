@@ -4,8 +4,8 @@ from PySide6.QtCore import QRectF
 from PySide6.QtGui import QColor, QImage, QPainter, QPen
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
-from blackboard.analyze import chroma_of_color
-from blackboard.ui.waveform_view import fit_axis
+from core.analyze import chroma_of_color
+from core.ui.waveform_view import fit_axis
 
 BACKGROUND = QColor("#111111")
 GUIDES = QColor("#3a3a3a")

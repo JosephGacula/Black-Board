@@ -14,15 +14,15 @@ from PySide6.QtGui import QColor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel
 
-from blackboard.probe import probe
-from blackboard.ui import theme
-from blackboard.ui.main_window import (
+from core.probe import probe
+from core.ui import theme
+from core.ui.main_window import (
     LABEL_UNITS, ONE_VIEW_HEIGHT, SCOPE_NAMES, SHOT_TABLE_HEIGHT, UNIT_FRAMES, UNIT_TIME,
     EMPTY_PREVIEW_TEXT, LEFT_W, WINDOW_H, WINDOW_W, MainWindow,
 )
-from blackboard.ui.segment_picker import SegmentPicker
-from blackboard.ui.shot_list import LIST_WIDTH, SUMMARY_WIDTH, ShotListView
-from blackboard.ui.widgets import (
+from core.ui.segment_picker import SegmentPicker
+from core.ui.shot_list import LIST_WIDTH, SUMMARY_WIDTH, ShotListView
+from core.ui.widgets import (
     POINT, Card, ChevronButton, ClapperProgressBar, ElidedLabel, PreviewLabel, StepButton,
 )
 
@@ -380,7 +380,7 @@ def test_a_dropped_file_is_read_and_shown(app, tmp_path):
 def test_the_file_dialog_and_dropping_share_the_same_path(app, tmp_path, monkeypatch):
     path = tmp_path / "chosen.mp4"
     make_clip(path)
-    import blackboard.ui.main_window as module
+    import core.ui.main_window as module
     monkeypatch.setattr(module.QFileDialog, "getOpenFileName", lambda *a, **k: (str(path), ""))
     window = shown(app)
     window.open_button.click()
@@ -389,7 +389,7 @@ def test_the_file_dialog_and_dropping_share_the_same_path(app, tmp_path, monkeyp
 
 
 def test_cancelling_the_file_dialog_does_nothing(app, monkeypatch):
-    import blackboard.ui.main_window as module
+    import core.ui.main_window as module
     monkeypatch.setattr(module.QFileDialog, "getOpenFileName", lambda *a, **k: ("", ""))
     window = shown(app)
     window.open_button.click()
@@ -785,7 +785,7 @@ def is_gray(color):
 def test_highlights_are_a_light_gray_not_blue(app):
     assert is_gray(theme.ACCENT) and QColor(theme.ACCENT).lightness() > 150
     assert QColor(theme.ON_ACCENT).lightness() < 40            # dark text on it
-    from blackboard.ui.segment_picker import BAND_SEGMENT
+    from core.ui.segment_picker import BAND_SEGMENT
     assert is_gray(BAND_SEGMENT.name()) and BAND_SEGMENT.lightness() > 120
     palette = theme.make_palette()
     from PySide6.QtGui import QPalette
@@ -884,7 +884,7 @@ def test_a_null_picture_is_ignored(app):
 
 def test_the_picture_is_bigger_in_a_bigger_window(app):
     import numpy as np
-    from blackboard.ui.main_window import frame_to_qimage
+    from core.ui.main_window import frame_to_qimage
     from PySide6.QtGui import QPixmap
     window = shown(app)
     window.normal_picture = QPixmap.fromImage(frame_to_qimage(np.full((720, 1280, 3), 90, np.uint8)))
@@ -901,7 +901,7 @@ def test_the_picture_is_bigger_in_a_bigger_window(app):
 
 def test_the_preview_picture_is_made_at_the_larger_size(app):
     import numpy as np
-    from blackboard.ui.main_window import PREVIEW_H, PREVIEW_W, shrink_for_preview
+    from core.ui.main_window import PREVIEW_H, PREVIEW_W, shrink_for_preview
     assert PREVIEW_W >= 1280 and PREVIEW_H >= 720
     assert shrink_for_preview(np.zeros((1000, 1500, 3), np.uint8)).shape == (720, 1080, 3)
     assert shrink_for_preview(np.zeros((360, 640, 3), np.uint8)).shape == (360, 640, 3)    # never enlarged

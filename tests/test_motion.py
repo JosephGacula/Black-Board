@@ -12,14 +12,14 @@ import numpy as np
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from blackboard.decode import DecodeError
-from blackboard.explanations import MOTION_HELP
-from blackboard.motion import (
+from core.decode import DecodeError
+from core.explanations import MOTION_HELP
+from core.motion import (
     MOTION_FULL, ROUGH_GRAY, UNKNOWN_BGR, MotionData, MotionSummary, build_motion,
     measure_pair, motion_between, motion_colors, motion_starts, summarize_motion,
 )
-from blackboard.probe import probe
-from blackboard.ui.main_window import MainWindow, motion_text
+from core.probe import probe
+from core.ui.main_window import MainWindow, motion_text
 
 needs_ffmpeg = pytest.mark.skipif(
     shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None,
@@ -742,7 +742,7 @@ def test_measure_pair_says_whether_the_change_was_followed():
 
 
 def prepare_for_test(image):
-    from blackboard.analyze import prepare
+    from core.analyze import prepare
     return prepare(image)
 
 

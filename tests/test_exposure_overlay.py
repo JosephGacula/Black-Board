@@ -7,10 +7,10 @@ import numpy as np
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from blackboard.analyze import (
+from core.analyze import (
     EXPOSURE_CRUSHED_BGR, exposure_overlay,
 )
-from blackboard.ui.main_window import (
+from core.ui.main_window import (
     PREVIEW_H, PREVIEW_W, MainWindow, bgr_hex, frame_to_qimage,
     shrink_for_preview,
 )

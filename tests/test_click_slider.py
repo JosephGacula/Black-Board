@@ -8,9 +8,9 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QStyle, QStyleOptionSlider
 
-from blackboard.ui import theme
-from blackboard.ui.main_window import MainWindow
-from blackboard.ui.widgets import ClickSlider
+from core.ui import theme
+from core.ui.main_window import MainWindow
+from core.ui.widgets import ClickSlider
 
 
 @pytest.fixture(scope="module")

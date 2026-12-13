@@ -13,13 +13,13 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from blackboard.barcode import barcode_columns
-from blackboard.explanations import BARCODE_HELP, SEGMENT_HELP
-from blackboard.probe import probe
-from blackboard.ui.barcode_view import (
+from core.barcode import barcode_columns
+from core.explanations import BARCODE_HELP, SEGMENT_HELP
+from core.probe import probe
+from core.ui.barcode_view import (
     BACKGROUND, BARCODE_HEIGHT, MARKER, BarcodeView,
 )
-from blackboard.ui.main_window import MainWindow
+from core.ui.main_window import MainWindow
 
 needs_ffmpeg = pytest.mark.skipif(
     shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None,

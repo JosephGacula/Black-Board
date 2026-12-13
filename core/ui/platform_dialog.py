@@ -4,7 +4,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 
-from blackboard.platforms import (
+from core.platforms import (
     DEFAULT_KEYS, FAIL, OK, PLACEMENTS, SPECS_CHECKED, WARN, check_places,
     clip_summary,
 )

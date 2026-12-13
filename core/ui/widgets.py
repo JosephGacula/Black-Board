@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (
     QStyleOptionSlider, QVBoxLayout,
 )
 
-from blackboard.ui import theme
+from core.ui import theme
 
 CARD_MARGIN = 12
 CARD_SPACING = 6

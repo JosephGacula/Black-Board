@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from blackboard.probe import probe, ProbeError
+from core.probe import probe, ProbeError
 
 SAMPLE = Path("samples/test1.mp4")
 needs_sample = pytest.mark.skipif(not SAMPLE.exists(), reason="sample clip not found")

@@ -9,8 +9,8 @@ import subprocess
 import numpy as np
 import pytest
 
-from blackboard.decode import Frame, read_segment
-from blackboard.shots import (
+from core.decode import Frame, read_segment
+from core.shots import (
     CUT_RATIO, MIN_CUT_SCORE, MIN_SHOT_FRAMES, NEIGHBOR_FRAMES, SIGNATURE_WIDTH,
     ChangeMeter, Shot, ShotSummary, change_score, change_scores, detect_shots,
     find_cuts, shots_from_cuts, signature, summarize_shots,

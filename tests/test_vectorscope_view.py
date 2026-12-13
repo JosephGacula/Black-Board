@@ -7,11 +7,11 @@ import numpy as np
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from blackboard.analyze import (
+from core.analyze import (
     VECTORSCOPE_SIZE, BlackBars, FrameStats, chroma_of_color, chroma_vectorscope,
 )
-from blackboard.ui.main_window import SCOPE_NAMES, MainWindow
-from blackboard.ui.vectorscope_view import (
+from core.ui.main_window import SCOPE_NAMES, MainWindow
+from core.ui.vectorscope_view import (
     BACKGROUND, FULL_SHARE, MARGIN, TARGET_COLORS, TARGET_SIZE, TRACE,
     VectorscopeView, map_point, vectorscope_intensity, vectorscope_picture,
 )
@@ -297,7 +297,7 @@ def test_the_vectorscope_has_an_explanation(app):
 
 
 def test_a_real_frame_goes_all_the_way_to_the_chart(app):
-    from blackboard.analyze import analyze_frame
+    from core.analyze import analyze_frame
     window = MainWindow()
     window.show_analysis(analyze_frame(solid(0, 0, 255, size=30)))
     assert window.vectorscope_view.counts.shape == (VECTORSCOPE_SIZE, VECTORSCOPE_SIZE)

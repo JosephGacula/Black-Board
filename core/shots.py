@@ -18,7 +18,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from blackboard.decode import DecodeError, read_segment
+from core.decode import DecodeError, read_segment
 
 # Frames are shrunk to this width before they are compared. It makes the
 # comparison fast, and it hides film grain and compression noise.

@@ -4,7 +4,7 @@ from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
-from blackboard.analyze import ZONE_DARK_MAX, ZONE_MID_MAX
+from core.analyze import ZONE_DARK_MAX, ZONE_MID_MAX
 
 BINS = 256
 BACKGROUND = QColor("#111111")

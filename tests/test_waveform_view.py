@@ -7,9 +7,9 @@ import numpy as np
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from blackboard.analyze import BlackBars, FrameStats, luma_waveform
-from blackboard.ui.main_window import SCOPE_NAMES, MainWindow
-from blackboard.ui.waveform_view import (
+from core.analyze import BlackBars, FrameStats, luma_waveform
+from core.ui.main_window import SCOPE_NAMES, MainWindow
+from core.ui.waveform_view import (
     FULL_SHARE, GUIDES, TRACE, WaveformView, fit_axis, waveform_intensity,
     waveform_picture,
 )

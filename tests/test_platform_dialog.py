@@ -6,10 +6,10 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import pytest
 from PySide6.QtWidgets import QApplication, QLabel
 
-from blackboard.platforms import (
+from core.platforms import (
     DEFAULT_KEYS, MB, PLACEMENTS, SPECS_CHECKED, Clip, check_places,
 )
-from blackboard.ui.platform_dialog import NOTHING_PICKED, PlatformDialog
+from core.ui.platform_dialog import NOTHING_PICKED, PlatformDialog
 
 
 @pytest.fixture(scope="module")
@@ -131,8 +131,8 @@ def test_the_help_text_is_a_tooltip_on_the_first_line(app):
 
 # ---------- black bars found while the window is open ----------
 
-from blackboard.platforms import Bars
-from blackboard.ui.platform_dialog import SEARCH_FAILED, SEARCHING
+from core.platforms import Bars
+from core.ui.platform_dialog import SEARCH_FAILED, SEARCHING
 
 
 def barred_clip():

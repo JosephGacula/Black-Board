@@ -11,28 +11,28 @@ from PySide6.QtWidgets import (
     QSpinBox, QCheckBox, QComboBox, QStackedWidget,
 )
 
-from blackboard.analyze import (
+from core.analyze import (
     EXPOSURE_BLOWN_BGR, EXPOSURE_CRUSHED_BGR, analyze_frame, exposure_overlay,
     hue_name,
 )
-from blackboard.barcode import barcode_columns, brightness_colors, build_barcode
-from blackboard.decode import read_frame, DecodeError
-from blackboard.explanations import (
+from core.barcode import barcode_columns, brightness_colors, build_barcode
+from core.decode import read_frame, DecodeError
+from core.explanations import (
     ANALYSIS_HELP, BARCODE_HELP, BRIGHTNESS_BARCODE_HELP, EXPOSURE_HELP, GRID_HELP, MOTION_HELP, FIELD_HELP, HISTOGRAM_HELP, PALETTE_HELP,
     SEGMENT_HELP, SHOTS_HELP, VECTORSCOPE_HELP, WAVEFORM_HELP,
 )
-from blackboard.motion import build_motion, motion_colors, summarize_motion
-from blackboard.probe import probe, ProbeError
-from blackboard.shots import detect_segment_shots
-from blackboard.ui.barcode_view import BarcodeView
-from blackboard.ui.histogram_view import HistogramView
-from blackboard.ui.palette_view import PaletteView
-from blackboard.ui.segment_picker import SegmentBand, SegmentPicker, format_time
-from blackboard.ui.shot_list import ShotListView
-from blackboard.ui.theme import MUTED
-from blackboard.ui.vectorscope_view import VectorscopeView
-from blackboard.ui.waveform_view import WaveformView
-from blackboard.ui.widgets import (
+from core.motion import build_motion, motion_colors, summarize_motion
+from core.probe import probe, ProbeError
+from core.shots import detect_segment_shots
+from core.ui.barcode_view import BarcodeView
+from core.ui.histogram_view import HistogramView
+from core.ui.palette_view import PaletteView
+from core.ui.segment_picker import SegmentBand, SegmentPicker, format_time
+from core.ui.shot_list import ShotListView
+from core.ui.theme import MUTED
+from core.ui.vectorscope_view import VectorscopeView
+from core.ui.waveform_view import WaveformView
+from core.ui.widgets import (
     Card, ChevronButton, ClapperProgressBar, ClickSlider, ElidedLabel, PreviewLabel, StepButton,
 )
 

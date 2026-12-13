@@ -7,8 +7,8 @@ import pytest
 from PySide6.QtGui import QColor, QPixmap
 from PySide6.QtWidgets import QApplication
 
-from blackboard.ui.main_window import MainWindow
-from blackboard.ui.widgets import PreviewLabel
+from core.ui.main_window import MainWindow
+from core.ui.widgets import PreviewLabel
 
 
 @pytest.fixture(scope="module")

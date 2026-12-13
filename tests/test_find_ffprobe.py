@@ -1,6 +1,6 @@
 import os
 
-from blackboard import probe
+from core import probe
 
 
 def test_ffprobe_on_the_path_is_used(monkeypatch):

@@ -8,7 +8,7 @@ import subprocess
 
 import pytest
 
-from blackboard.probe import AV_TOLERANCE, VideoInfo, audio_fields, probe
+from core.probe import AV_TOLERANCE, VideoInfo, audio_fields, probe
 
 needs_ffmpeg = pytest.mark.skipif(
     shutil.which("ffmpeg") is None, reason="ffmpeg is not installed"

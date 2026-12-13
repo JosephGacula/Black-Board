@@ -20,8 +20,8 @@ from typing import Optional
 
 import numpy as np
 
-from blackboard.analyze import black_bar_lines, luma, prepare
-from blackboard.decode import DecodeError, read_frame
+from core.analyze import black_bar_lines, luma, prepare
+from core.decode import DecodeError, read_frame
 
 SPECS_CHECKED = "November 2026"
 

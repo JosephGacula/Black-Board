@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from blackboard.decode import read_segment, read_frame, DecodeError
+from core.decode import read_segment, read_frame, DecodeError
 
 SAMPLE = Path("samples/test1.mp4")
 needs_sample = pytest.mark.skipif(not SAMPLE.exists(), reason="sample clip not found")

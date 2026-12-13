@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from blackboard.platforms import (
+from core.platforms import (
     DEFAULT_KEYS, FAIL, GB, MB, OK, PLACEMENTS, PLACEMENTS_BY_KEY, WARN, Clip,
     check_file_size, check_file_type, check_frame_rate, check_length,
     check_places, check_placement, check_resolution, check_shape, clip_from,
@@ -332,9 +332,9 @@ def test_unreadable_geometry_falls_back_to_the_probe(tmp_path):
 
 import numpy as np
 
-import blackboard.platforms as platforms_module
-from blackboard.decode import DecodeError, Frame
-from blackboard.platforms import (
+import core.platforms as platforms_module
+from core.decode import DecodeError, Frame
+from core.platforms import (
     BARS_MATTER, Bars, check_bars, find_bars, sample_frame_numbers, with_bars,
 )
 

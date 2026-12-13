@@ -2,8 +2,8 @@ import sys
 
 from PySide6.QtWidgets import QApplication
 
-from blackboard.ui.main_window import MainWindow
-from blackboard.ui.theme import apply_theme
+from core.ui.main_window import MainWindow
+from core.ui.theme import apply_theme
 
 
 def main():

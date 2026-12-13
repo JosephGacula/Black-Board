@@ -6,12 +6,12 @@ import subprocess
 import numpy as np
 import pytest
 
-from blackboard.analyze import average_color
-from blackboard.barcode import (
+from core.analyze import average_color
+from core.barcode import (
     BARCODE_COLUMNS, UPDATE_EVERY, barcode_columns, build_barcode, sample_indices,
     brightness_colors, segment_length,
 )
-from blackboard.decode import SEEK_GAP, DecodeError, read_frame, read_frames, read_segment
+from core.decode import SEEK_GAP, DecodeError, read_frame, read_frames, read_segment
 
 needs_ffmpeg = pytest.mark.skipif(
     shutil.which("ffmpeg") is None, reason="ffmpeg is not installed"
@@ -395,7 +395,7 @@ def test_no_stripes_gives_an_empty_result():
 
 
 def test_brightness_matches_the_frame_brightness_measurement():
-    from blackboard.analyze import analyze_frame
+    from core.analyze import analyze_frame
     picture = solid(40, 120, 200, height=60, width=60)
     expected = analyze_frame(picture).brightness * 255 / 100
     assert abs(int(brightness_colors([average_color(picture)])[0][0]) - expected) <= 1.5
