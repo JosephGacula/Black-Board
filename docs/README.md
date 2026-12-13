@@ -8,7 +8,11 @@ Built with Python, PySide6, OpenCV, NumPy and FFmpeg. It runs on Windows and mac
 
 ## What it does
 
-Black Board works through your video files in four stages: it probes, decodes, analyzes, and reports the information.
+Black Board works through your video files in three stages: it probes, decodes, analyzes frame information:
+
+1. **Probe** (`probe.py`): `ffprobe` reads the file's properties.
+2. **Decode** (`decode.py`): OpenCV reads the frames, one at a time or only the ones that are asked for.
+3. **Analyze** (`analyze.py`): measurements taken from a single frame, as plain arrays. Metrics for both frames and segments are derived from here.
 
 - **Metadata Report:** The metadata section lists technical properties such as codec, frame rate, resolution, and bitrate. Audio properties are also listed.
 - **Browsing Frame by Frame:** Use a simple visual preview interface to decode your video and select specific frames or segments for further analysis.
@@ -18,11 +22,3 @@ Black Board works through your video files in four stages: it probes, decodes, a
 - **Shot Detection:** Break down your video into detected straight cuts and measure its pace.
 
 Hover over any label or view in the app for a short plain-language explanation of what the tool or measurement means. Click or drag on a strip to jump to that moment in the video.
-
-## How it works
-
-The work is split into three stages, one module each, so each can be tested on its own:
-
-1. **Probe** (`probe.py`): `ffprobe` reads the file's properties.
-2. **Decode** (`decode.py`): OpenCV reads the frames, one at a time or only the ones that are asked for.
-3. **Analyze** (`analyze.py`): measurements taken from a single frame, as plain arrays. Metrics for both frames and segments are derived from here.
