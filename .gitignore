@@ -5,3 +5,7 @@ build/
 *.spec
 samples/*.mov
 samples/
+out.txt
+look.jpg
+.pytest_cache/
+bin/

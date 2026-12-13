@@ -1,0 +1,4 @@
+{
+  "tests/test_hue_swatch.py::test_square_sits_in_the_dominant_hue_row": true,
+  "tests/test__platforms.py": true
+}
