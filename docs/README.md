@@ -4,7 +4,7 @@ Black Board is a local desktop app that probes, decodes, and analyzes your video
 
 Built with Python, PySide6, OpenCV, NumPy and FFmpeg. It runs on Windows and macOS.
 
-![Black Board main window](docs/screenshot.png)
+![Black Board main window](screenshot.png)
 
 ## What it does
 

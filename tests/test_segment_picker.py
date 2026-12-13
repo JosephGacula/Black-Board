@@ -6,7 +6,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from core.ui.segment_picker import (
+from ui.segment_picker import (
     BAND_BACKGROUND, BAND_HEIGHT, BAND_MARKER, BAND_SEGMENT, MIN_SEGMENT_WIDTH,
     UNIT_FRAMES, UNIT_TIME, SegmentBand, SegmentPicker, TimeBox, format_time,
     parse_time,

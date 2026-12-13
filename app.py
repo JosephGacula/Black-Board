@@ -2,8 +2,8 @@ import sys
 
 from PySide6.QtWidgets import QApplication
 
-from core.ui.main_window import MainWindow
-from core.ui.theme import apply_theme
+from ui.main_window import MainWindow
+from ui.theme import apply_theme
 
 
 def main():

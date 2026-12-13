@@ -19,7 +19,7 @@ from core.motion import (
     measure_pair, motion_between, motion_colors, motion_starts, summarize_motion,
 )
 from core.probe import probe
-from core.ui.main_window import MainWindow, motion_text
+from ui.main_window import MainWindow, motion_text
 
 needs_ffmpeg = pytest.mark.skipif(
     shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None,
@@ -423,9 +423,9 @@ def test_the_motion_strip_is_below_the_brightness_strip(app):
     window.show()
     app.processEvents()
     y = lambda widget: widget.mapTo(window, QPoint(0, 0)).y()
-    assert y(window.motion_view) >= y(window.brightness_view) + window.brightness_view.height()
-    assert y(window.motion_status) >= y(window.motion_view) + window.motion_view.height()
-    assert window.motion_view.width() == window.barcode_view.width()
+    assert y(window.motion_widget) >= y(window.brightness_widget) + window.brightness_widget.height()
+    assert y(window.motion_status) >= y(window.motion_widget) + window.motion_widget.height()
+    assert window.motion_widget.width() == window.barcode_widget.width()
 
 
 def test_everything_fits_in_the_default_window(app):
@@ -440,13 +440,13 @@ def test_everything_fits_in_the_default_window(app):
 
 def test_the_motion_widgets_have_an_explanation(app):
     window = MainWindow()
-    for widget in (window.motion_button, window.motion_view, window.motion_status):
+    for widget in (window.motion_button, window.motion_widget, window.motion_status):
         assert widget.toolTip().replace("\n", " ") == MOTION_HELP
 
 
 def test_the_motion_strip_starts_empty_with_a_hint(app):
     window = MainWindow()
-    assert window.motion_view.colors is None and "motion" in window.motion_view.message.lower()
+    assert window.motion_widget.colors is None and "motion" in window.motion_widget.message.lower()
     assert not window.motion_button.isEnabled()
 
 
@@ -459,12 +459,12 @@ def test_nothing_can_be_measured_before_a_video_is_open(app):
 def test_late_motion_results_are_ignored(app):
     window = MainWindow()
     window.motion_generation = 5
-    window.motion_view.begin(0, 99, 2)
+    window.motion_widget.begin(0, 99, 2)
     window.on_motion_updated(4, np.array([1.0, 2.0]))
     window.on_motion_done(4, data_of([1.0, 2.0]))
-    assert window.motion_view.colors is None
+    assert window.motion_widget.colors is None
     window.on_motion_updated(5, np.array([1.0]))
-    assert len(window.motion_view.colors) == 1
+    assert len(window.motion_widget.colors) == 1
 
 
 def test_stopping_makes_earlier_motion_results_late(app):
@@ -476,18 +476,18 @@ def test_stopping_makes_earlier_motion_results_late(app):
 
 def test_a_motion_failure_shows_a_message(app):
     window = MainWindow()
-    window.motion_view.begin(0, 99, 2)
+    window.motion_widget.begin(0, 99, 2)
     window.on_motion_failed(window.motion_generation, "boom")
-    assert "not available" in window.motion_view.message
-    window.motion_view.set_message("keep")
+    assert "not available" in window.motion_widget.message
+    window.motion_widget.set_message("keep")
     window.on_motion_failed(window.motion_generation - 1, "late")
-    assert window.motion_view.message == "keep"
+    assert window.motion_widget.message == "keep"
 
 
 def test_a_segment_of_only_cuts_says_so(app):
     window = MainWindow()
     window.motion_generation = 1
-    window.motion_view.begin(0, 99, 2)
+    window.motion_widget.begin(0, 99, 2)
     window.on_motion_done(1, data_of([np.nan, np.nan]))
     assert "No motion could be measured" in window.motion_status.text()
 
@@ -497,9 +497,9 @@ def test_the_marker_follows_the_slider_on_the_motion_strip(app):
     window.info = type("Info", (), {"fps": 30.0})()
     window.frame_slider.setRange(0, 99)
     window.frame_spin.setRange(0, 99)
-    window.motion_view.begin(0, 99, 4)
+    window.motion_widget.begin(0, 99, 4)
     window.frame_spin.setValue(40)
-    assert window.motion_view.position == 40
+    assert window.motion_widget.position == 40
 
 
 def test_clicking_the_motion_strip_moves_the_slider(app):
@@ -507,7 +507,7 @@ def test_clicking_the_motion_strip_moves_the_slider(app):
     window.frame_slider.setRange(0, 999)
     window.frame_spin.setRange(0, 999)
     window.info = object()
-    window.motion_view.seek_requested.emit(321)
+    window.motion_widget.seek_requested.emit(321)
     assert window.frame_spin.value() == 321
 
 
@@ -516,7 +516,7 @@ def test_opening_a_video_measures_no_motion_yet(app, pan_clip):
     window = MainWindow()
     open_clip(window, pan_clip)
     wait_for(window, app)
-    assert window.motion_thread is None and window.motion_view.colors is None
+    assert window.motion_thread is None and window.motion_widget.colors is None
     assert window.motion_button.isEnabled() and window.motion_button.text() == "Analyze motion"
 
 
@@ -528,9 +528,9 @@ def test_pressing_analyze_motion_fills_the_strip(app, pan_clip):
     assert window.motion_running and window.motion_button.text() == "Cancel"
     wait_for(window, app)
     assert not window.motion_running and window.motion_button.text() == "Analyze motion"
-    assert len(window.motion_view.colors) > 0
+    assert len(window.motion_widget.colors) > 0
     assert "average 28." in window.motion_status.text() or "average 27." in window.motion_status.text()
-    assert (window.motion_view.first_frame, window.motion_view.last_frame) == (0, 59)
+    assert (window.motion_widget.first_frame, window.motion_widget.last_frame) == (0, 59)
 
 
 @needs_ffmpeg
@@ -540,7 +540,7 @@ def test_the_chosen_segment_is_used(app, cut_clip):
     window.segment_picker.set_segment(31, 58)                  # after the cut
     window.motion_button.click()
     wait_for(window, app)
-    assert (window.motion_view.first_frame, window.motion_view.last_frame) == (31, 58)
+    assert (window.motion_widget.first_frame, window.motion_widget.last_frame) == (31, 58)
     assert "cut" not in window.motion_status.text()
 
 
@@ -560,7 +560,7 @@ def test_a_one_frame_segment_gives_a_message_and_no_thread(app, pan_clip):
     window.segment_picker.set_segment(10, 10)
     window.motion_button.click()
     assert window.motion_thread is None and not window.motion_running
-    assert "at least two frames" in window.motion_view.message
+    assert "at least two frames" in window.motion_widget.message
     wait_for(window, app)
 
 
@@ -587,13 +587,13 @@ def test_cancel_clears_the_strip_and_ignores_late_results(app, pan_clip):
     window = MainWindow()
     open_clip(window, pan_clip)
     window.motion_button.click()
-    window.motion_view.set_colors(motion_colors([1.0, 2.0]))        # some stripes are in
+    window.motion_widget.set_colors(motion_colors([1.0, 2.0]))        # some stripes are in
     window.motion_button.click()                                    # cancel
     assert not window.motion_running and window.motion_button.text() == "Analyze motion"
-    assert window.motion_view.colors is None and window.motion_view.span == 0
+    assert window.motion_widget.colors is None and window.motion_widget.span == 0
     assert window.segment_picker.isEnabled()
     wait_for(window, app)
-    assert window.motion_view.colors is None
+    assert window.motion_widget.colors is None
 
 
 @needs_ffmpeg
@@ -603,11 +603,11 @@ def test_analyzing_again_replaces_the_old_strip(app, pan_clip):
     window.segment_picker.set_segment(0, 30)
     window.motion_button.click()
     wait_for(window, app)
-    assert window.motion_view.last_frame == 30
+    assert window.motion_widget.last_frame == 30
     window.segment_picker.set_segment(30, 59)
     window.motion_button.click()
     wait_for(window, app)
-    assert (window.motion_view.first_frame, window.motion_view.last_frame) == (30, 59)
+    assert (window.motion_widget.first_frame, window.motion_widget.last_frame) == (30, 59)
 
 
 @needs_ffmpeg
@@ -617,7 +617,7 @@ def test_opening_another_video_drops_the_motion(app, pan_clip):
     window.motion_button.click()
     window.clear_preview()
     wait_for(window, app)
-    assert window.motion_view.colors is None and window.motion_status.text() == ""
+    assert window.motion_widget.colors is None and window.motion_status.text() == ""
     assert not window.motion_running and not window.motion_button.isEnabled()
 
 
@@ -658,9 +658,9 @@ def test_two_unrelated_pictures_with_the_same_brightness_are_a_cut():
 def test_a_finished_run_with_few_stripes_is_shown(app):
     window = MainWindow()
     window.motion_generation = 1
-    window.motion_view.begin(0, 2, 3)
+    window.motion_widget.begin(0, 2, 3)
     window.on_motion_done(1, data_of([1.0, 20.0, 40.0], frames=[0, 1, 2]))
-    assert len(window.motion_view.colors) == 3
+    assert len(window.motion_widget.colors) == 3
     assert window.motion_frames == [0, 1, 2]
     assert "average 20.3" in window.motion_status.text()
 
@@ -879,11 +879,11 @@ def test_the_help_text_explains_washed_out_stripes():
 def test_a_finished_run_shows_rough_stripes_washed_out(app):
     window = MainWindow()
     window.motion_generation = 1
-    window.motion_view.begin(0, 2, 3)
+    window.motion_widget.begin(0, 2, 3)
     data = MotionData(frames=[0, 1, 2], values=np.array([20.0, 20.0, 20.0]),
                       rough=np.array([False, True, False]))
     window.on_motion_done(1, data)
-    colors = window.motion_view.colors
+    colors = window.motion_widget.colors
     assert (colors[0] == colors[2]).all() and not (colors[0] == colors[1]).all()
     assert "33 %" in window.motion_status.text()
 

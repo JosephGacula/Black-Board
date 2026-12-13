@@ -18,9 +18,9 @@ from core.probe import probe
 from core.shots import (
     PROGRESS_EVERY, Shot, detect_segment_shots, summarize_shots,
 )
-from core.ui.main_window import MainWindow
-from core.ui.segment_picker import BAND_BACKGROUND, BAND_CUT, SegmentBand
-from core.ui.shot_list import ShotListView, seconds_text, summary_text
+from ui.main_window import MainWindow
+from ui.segment_picker import BAND_BACKGROUND, BAND_CUT, SegmentBand
+from ui.shot_list_widget import ShotListWidget, seconds_text, summary_text
 
 needs_ffmpeg = pytest.mark.skipif(
     shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None,
@@ -180,13 +180,13 @@ def test_a_file_that_cannot_be_read_raises(tmp_path):
 # ---------- the list widget ----------
 
 def test_the_list_starts_empty(app):
-    view = ShotListView()
+    view = ShotListWidget()
     assert view.table.rowCount() == 0 and view.summary.text() == ""
 
 
 def test_the_table_shows_one_row_per_shot(app):
     shots = make_shots([30, 45, 15])
-    view = ShotListView()
+    view = ShotListWidget()
     view.set_shots(shots, summarize_shots(shots), 0, 89)
     assert view.table.rowCount() == 3
     row = [view.table.item(1, column).text() for column in range(4)]
@@ -194,7 +194,7 @@ def test_the_table_shows_one_row_per_shot(app):
 
 
 def test_a_new_result_replaces_the_old_rows(app):
-    view = ShotListView()
+    view = ShotListWidget()
     first = make_shots([30, 30, 30])
     view.set_shots(first, summarize_shots(first), 0, 89)
     second = make_shots([60])
@@ -203,7 +203,7 @@ def test_a_new_result_replaces_the_old_rows(app):
 
 
 def test_clearing_empties_the_table_and_shows_a_message(app):
-    view = ShotListView()
+    view = ShotListWidget()
     shots = make_shots([30, 30])
     view.set_shots(shots, summarize_shots(shots), 0, 59)
     view.clear("Nothing here")
@@ -231,7 +231,7 @@ def test_seconds_have_two_decimals():
 
 def test_clicking_a_row_asks_to_jump_to_the_start_of_that_shot(app):
     shots = make_shots([30, 45, 15])
-    view = ShotListView()
+    view = ShotListWidget()
     view.set_shots(shots, summarize_shots(shots), 0, 89)
     asked = []
     view.seek_requested.connect(asked.append)
@@ -242,7 +242,7 @@ def test_clicking_a_row_asks_to_jump_to_the_start_of_that_shot(app):
 
 def test_a_real_mouse_click_on_a_row_works(app):
     shots = make_shots([30, 45, 15])
-    view = ShotListView()
+    view = ShotListWidget()
     view.show()
     view.set_shots(shots, summarize_shots(shots), 0, 89)
     asked = []
@@ -254,14 +254,14 @@ def test_a_real_mouse_click_on_a_row_works(app):
 
 def test_the_row_of_a_frame_is_the_shot_that_holds_it(app):
     shots = make_shots([30, 45, 15])                 # starts 0, 30, 75
-    view = ShotListView()
+    view = ShotListWidget()
     view.set_shots(shots, summarize_shots(shots), 0, 89)
     assert [view.row_of(f) for f in (0, 29, 30, 74, 75, 89)] == [0, 0, 1, 1, 2, 2]
 
 
 def test_a_frame_outside_the_shots_has_no_row(app):
     shots = make_shots([30, 30])
-    view = ShotListView()
+    view = ShotListWidget()
     assert view.row_of(5) is None                    # no shots yet
     view.set_shots(shots, summarize_shots(shots), 100, 159)
     view.starts = [100, 130]
@@ -270,7 +270,7 @@ def test_a_frame_outside_the_shots_has_no_row(app):
 
 def test_the_current_shot_is_highlighted(app):
     shots = make_shots([30, 45, 15])
-    view = ShotListView()
+    view = ShotListWidget()
     view.set_shots(shots, summarize_shots(shots), 0, 89)
     view.set_position(40)
     assert view.table.currentRow() == 1
@@ -281,7 +281,7 @@ def test_the_current_shot_is_highlighted(app):
 
 def test_moving_the_highlight_does_not_ask_to_jump(app):
     shots = make_shots([30, 45, 15])
-    view = ShotListView()
+    view = ShotListWidget()
     view.set_shots(shots, summarize_shots(shots), 0, 89)
     asked = []
     view.seek_requested.connect(asked.append)
@@ -291,7 +291,7 @@ def test_moving_the_highlight_does_not_ask_to_jump(app):
 
 def test_a_frame_before_the_first_shot_clears_the_highlight(app):
     shots = make_shots([30, 30])
-    view = ShotListView()
+    view = ShotListWidget()
     view.set_shots(shots, summarize_shots(shots), 100, 159)
     view.starts = [100, 130]
     view.set_position(120)

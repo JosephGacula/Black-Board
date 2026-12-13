@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (
     QStyleOptionSlider, QVBoxLayout,
 )
 
-from core.ui import theme
+from ui import theme
 
 CARD_MARGIN = 12
 CARD_SPACING = 6
@@ -137,7 +137,9 @@ class ChevronButton(QPushButton):
         painter.drawPolygon(self.shape())
         if not self.isEnabled():
             text_color = theme.DISABLED_TEXT
-        elif self.primary or self.busy:
+        elif self.busy:
+            text_color = theme.BUSY_TEXT
+        elif self.primary:
             text_color = theme.ON_ACCENT
         else:
             text_color = theme.TEXT

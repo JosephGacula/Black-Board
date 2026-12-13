@@ -29,7 +29,7 @@ def summary_text(summary, first, last):
     ])
 
 
-class ShotListView(QWidget):
+class ShotListWidget(QWidget):
     """A table with one row per shot. Clicking a row asks to jump to the
     first frame of that shot. The row of the frame being looked at is
     highlighted."""

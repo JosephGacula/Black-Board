@@ -5,7 +5,7 @@ from PySide6.QtGui import QColor, QImage, QPainter, QPen
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from core.analyze import chroma_of_color
-from core.ui.waveform_view import fit_axis
+from ui.waveform_widget import fit_axis
 
 BACKGROUND = QColor("#111111")
 GUIDES = QColor("#3a3a3a")
@@ -61,7 +61,7 @@ def map_point(cb, cr, side):
     return (cb + 128) / 256 * side, (128 - cr) / 256 * side
 
 
-class VectorscopeView(QWidget):
+class VectorscopeWidget(QWidget):
     """Draws every color in the picture on a flat color map."""
 
     def __init__(self, parent=None):

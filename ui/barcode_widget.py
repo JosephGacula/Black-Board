@@ -11,7 +11,7 @@ MARKER_EDGE = QColor("#000000")
 BARCODE_HEIGHT = 26
 
 
-class BarcodeView(QWidget):
+class BarcodeWidget(QWidget):
     """Draws the barcode of one segment, a white marker at the current frame
     (when it is inside the segment), and lets the user click or drag to jump
     to a moment of the segment."""

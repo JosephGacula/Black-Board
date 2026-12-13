@@ -8,9 +8,9 @@ import pytest
 from PySide6.QtWidgets import QApplication
 
 from core.analyze import BlackBars, FrameStats, luma_waveform
-from core.ui.main_window import SCOPE_NAMES, MainWindow
-from core.ui.waveform_view import (
-    FULL_SHARE, GUIDES, TRACE, WaveformView, fit_axis, waveform_intensity,
+from ui.main_window import SCOPE_NAMES, MainWindow
+from ui.waveform_widget import (
+    FULL_SHARE, GUIDES, TRACE, WaveformWidget, fit_axis, waveform_intensity,
     waveform_picture,
 )
 
@@ -149,14 +149,14 @@ def test_a_thin_trace_stays_bright_in_a_short_picture():
 # ---------- the widget ----------
 
 def test_widget_keeps_a_fixed_height_and_stretches_sideways(app):
-    view = WaveformView()
+    view = WaveformWidget()
     assert view.height() == 92 and view.minimumWidth() >= 100
     view.resize(500, 300)
     assert view.height() == 92
 
 
 def test_empty_widget_shows_only_the_background_and_guides(app):
-    view = WaveformView()
+    view = WaveformWidget()
     image = render(view)
     guide = (GUIDES.red(), GUIDES.green(), GUIDES.blue())
     background = (0x11, 0x11, 0x11)
@@ -168,28 +168,28 @@ def test_empty_widget_shows_only_the_background_and_guides(app):
 
 
 def test_widget_draws_a_white_trace_at_the_top(app):
-    view = WaveformView()
+    view = WaveformWidget()
     view.set_waveform(counts_with(255, slices=50))
     image = render(view)
     assert image[0, 100].max() > 100 and image[60, 100].max() < 60
 
 
 def test_widget_draws_a_black_trace_at_the_bottom(app):
-    view = WaveformView()
+    view = WaveformWidget()
     view.set_waveform(counts_with(0, slices=50))
     image = render(view)
     assert image[91, 100].max() > 100 and image[30, 100].max() < 60
 
 
 def test_a_trace_shows_through_the_guide_lines(app):
-    view = WaveformView()
+    view = WaveformWidget()
     view.set_waveform(counts_with(255, slices=50))
     image = render(view)
     assert image[0, 100, 1] >= image[3, 100, 1]
 
 
 def test_clearing_removes_the_trace(app):
-    view = WaveformView()
+    view = WaveformWidget()
     view.set_waveform(counts_with(255, slices=50))
     view.set_waveform(None)
     image = render(view)
@@ -199,7 +199,7 @@ def test_clearing_removes_the_trace(app):
 def test_left_and_right_of_the_picture_stay_on_their_own_sides(app):
     gray = np.zeros((20, 100), np.uint8)
     gray[:, 50:] = 255                      # right half white, left half black
-    view = WaveformView()
+    view = WaveformWidget()
     view.set_waveform(luma_waveform(gray))
     image = render(view, width=200)
     assert image[0, 150].max() > 100 and image[0, 50].max() < 60       # white: top right
@@ -218,28 +218,28 @@ def test_the_histogram_is_shown_first(app):
     assert [window.scope_selector.itemText(i) for i in range(window.scope_selector.count())] == SCOPE_NAMES
     assert SCOPE_NAMES[0] == "Luminance histogram"
     assert window.scope_selector.currentIndex() == 0
-    assert window.scope_stack.currentWidget() is window.histogram_view
+    assert window.scope_stack.currentWidget() is window.histogram_widget
 
 
 def test_picking_waveform_shows_the_waveform(app):
     window = MainWindow()
     window.scope_selector.setCurrentIndex(1)
-    assert window.scope_stack.currentWidget() is window.waveform_view
+    assert window.scope_stack.currentWidget() is window.waveform_widget
 
 
 def test_picking_histogram_again_goes_back(app):
     window = MainWindow()
     window.scope_selector.setCurrentIndex(1)
     window.scope_selector.setCurrentIndex(0)
-    assert window.scope_stack.currentWidget() is window.histogram_view
+    assert window.scope_stack.currentWidget() is window.histogram_widget
 
 
 def test_both_charts_get_every_frames_measurements(app):
     window = MainWindow()
     counts = counts_with(200, slices=20)
     window.show_analysis(stats_with_waveform(counts))
-    assert (window.waveform_view.counts == counts).all()
-    assert window.histogram_view.histogram is not None
+    assert (window.waveform_widget.counts == counts).all()
+    assert window.histogram_widget.histogram is not None
 
 
 def test_the_choice_stays_when_the_next_frame_arrives(app):
@@ -247,39 +247,39 @@ def test_the_choice_stays_when_the_next_frame_arrives(app):
     window.scope_selector.setCurrentIndex(1)
     window.show_analysis(stats_with_waveform(counts_with(200)))
     window.show_analysis(stats_with_waveform(counts_with(50)))
-    assert window.scope_stack.currentWidget() is window.waveform_view
+    assert window.scope_stack.currentWidget() is window.waveform_widget
 
 
 def test_clearing_the_analysis_clears_both_charts(app):
     window = MainWindow()
     window.show_analysis(stats_with_waveform(counts_with(200)))
     window.clear_analysis()
-    assert window.waveform_view.counts is None
-    assert window.histogram_view.histogram is None
+    assert window.waveform_widget.counts is None
+    assert window.histogram_widget.histogram is None
 
 
 def test_a_failed_measurement_clears_both_charts(app):
     window = MainWindow()
     window.show_analysis(stats_with_waveform(counts_with(200)))
     window.show_analysis(None)
-    assert window.waveform_view.counts is None
-    assert window.histogram_view.histogram is None
+    assert window.waveform_widget.counts is None
+    assert window.histogram_widget.histogram is None
 
 
 def test_stats_without_a_waveform_are_fine(app):
     window = MainWindow()
     window.show_analysis(stats_with_waveform(None))
-    assert window.waveform_view.counts is None
+    assert window.waveform_widget.counts is None
 
 
 def test_each_chart_has_an_explanation(app):
     window = MainWindow()
-    assert "histogram" in window.histogram_view.toolTip().lower()
-    assert "left edge" in window.waveform_view.toolTip().lower()
+    assert "histogram" in window.histogram_widget.toolTip().lower()
+    assert "left edge" in window.waveform_widget.toolTip().lower()
     window.scope_selector.setCurrentIndex(1)
-    assert window.scope_selector.toolTip() == window.waveform_view.toolTip()
+    assert window.scope_selector.toolTip() == window.waveform_widget.toolTip()
     window.scope_selector.setCurrentIndex(0)
-    assert window.scope_selector.toolTip() == window.histogram_view.toolTip()
+    assert window.scope_selector.toolTip() == window.histogram_widget.toolTip()
 
 
 def test_the_chart_area_keeps_the_same_height_for_both_charts(app):
@@ -287,8 +287,8 @@ def test_the_chart_area_keeps_the_same_height_for_both_charts(app):
     window.show()
     window.scope_selector.setCurrentIndex(0)
     app.processEvents()
-    assert window.scope_stack.height() == window.histogram_view.height()
+    assert window.scope_stack.height() == window.histogram_widget.height()
     window.scope_selector.setCurrentIndex(1)
     app.processEvents()
-    assert window.scope_stack.height() == window.waveform_view.height()
-    assert window.waveform_view.height() > 92          # it grows with the card
+    assert window.scope_stack.height() == window.waveform_widget.height()
+    assert window.waveform_widget.height() > 92          # it grows with the card

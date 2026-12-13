@@ -8,9 +8,9 @@ import pytest
 from PySide6.QtWidgets import QApplication
 
 from core.analyze import BlackBars, FrameStats, PaletteColor
-from core.ui.main_window import SCOPE_NAMES, MainWindow
-from core.ui.palette_view import (
-    BACKGROUND, STRIP_HEIGHT, PaletteView, palette_tip, readable_text_color,
+from ui.main_window import SCOPE_NAMES, MainWindow
+from ui.palette_widget import (
+    BACKGROUND, STRIP_HEIGHT, PaletteWidget, palette_tip, readable_text_color,
 )
 
 
@@ -59,21 +59,21 @@ def test_palette_tip_lists_every_color_with_its_share():
 # ---------- the widget ----------
 
 def test_widget_keeps_a_fixed_height_and_stretches_sideways(app):
-    view = PaletteView()
+    view = PaletteWidget()
     assert view.height() == 92 and view.minimumWidth() >= 100
     view.resize(500, 300)
     assert view.height() == 92
 
 
 def test_empty_widget_is_all_background(app):
-    pixel = render(PaletteView())
+    pixel = render(PaletteWidget())
     background = (BACKGROUND.red(), BACKGROUND.green(), BACKGROUND.blue())
     for point in [(0, 0), (150, 40), (299, 91), (10, 88)]:
         assert pixel(*point) == background
 
 
 def test_each_color_gets_an_equal_tile_in_order(app):
-    view = PaletteView()
+    view = PaletteWidget()
     view.set_palette([RED, GREEN, BLUE, WHITE])
     pixel = render(view, width=400)                  # 100 pixels per tile
     assert pixel(3, 3) == (220, 0, 0)
@@ -83,7 +83,7 @@ def test_each_color_gets_an_equal_tile_in_order(app):
 
 
 def test_the_strip_is_split_by_share(app):
-    view = PaletteView()
+    view = PaletteWidget()
     view.set_palette([RED, GREEN, BLUE, WHITE])      # 50, 30, 15, 5 percent
     pixel = render(view, width=400)
     y = 92 - STRIP_HEIGHT // 2
@@ -94,7 +94,7 @@ def test_the_strip_is_split_by_share(app):
 
 
 def test_a_single_color_fills_the_whole_widget(app):
-    view = PaletteView()
+    view = PaletteWidget()
     view.set_palette([PaletteColor(blue=10, green=20, red=30, share=100.0)])
     pixel = render(view)
     assert pixel(3, 3) == (30, 20, 10) and pixel(296, 3) == (30, 20, 10)
@@ -102,7 +102,7 @@ def test_a_single_color_fills_the_whole_widget(app):
 
 
 def test_clearing_removes_the_colors(app):
-    view = PaletteView()
+    view = PaletteWidget()
     view.set_palette([RED, GREEN])
     view.set_palette(None)
     pixel = render(view)
@@ -110,14 +110,14 @@ def test_clearing_removes_the_colors(app):
 
 
 def test_a_narrow_widget_still_draws_every_tile(app):
-    view = PaletteView()
+    view = PaletteWidget()
     view.set_palette([RED, GREEN, BLUE, WHITE, RED])
     pixel = render(view, width=200)                  # 40 pixels per tile
     assert pixel(3, 3) == (220, 0, 0) and pixel(43, 3) == (0, 200, 0)
 
 
 def test_text_appears_on_a_tile(app):
-    view = PaletteView()
+    view = PaletteWidget()
     view.set_palette([RED, GREEN])
     pixel = render(view, width=300)
     # Somewhere in the middle of the first tile the white text differs from the tile color
@@ -126,7 +126,7 @@ def test_text_appears_on_a_tile(app):
 
 
 def test_tooltip_has_the_explanation_and_the_colors(app):
-    view = PaletteView()
+    view = PaletteWidget()
     view.set_help("What a palette is.")
     assert view.toolTip() == "What a palette is."
     view.set_palette([RED, GREEN])
@@ -152,15 +152,15 @@ def test_the_drop_down_offers_the_palette_third(app):
 def test_picking_the_palette_shows_it(app):
     window = MainWindow()
     window.scope_selector.setCurrentIndex(2)
-    assert window.scope_stack.currentWidget() is window.palette_view
+    assert window.scope_stack.currentWidget() is window.palette_widget
 
 
 def test_every_frame_updates_the_palette_even_when_it_is_hidden(app):
     window = MainWindow()
     window.scope_selector.setCurrentIndex(0)
     window.show_analysis(stats_with_palette([RED, GREEN]))
-    assert window.palette_view.colors == [RED, GREEN]
-    assert window.scope_stack.currentWidget() is window.histogram_view
+    assert window.palette_widget.colors == [RED, GREEN]
+    assert window.scope_stack.currentWidget() is window.histogram_widget
 
 
 def test_the_choice_stays_when_the_next_frame_arrives(app):
@@ -168,24 +168,24 @@ def test_the_choice_stays_when_the_next_frame_arrives(app):
     window.scope_selector.setCurrentIndex(2)
     window.show_analysis(stats_with_palette([RED]))
     window.show_analysis(stats_with_palette([GREEN]))
-    assert window.scope_stack.currentWidget() is window.palette_view
-    assert window.palette_view.colors == [GREEN]
+    assert window.scope_stack.currentWidget() is window.palette_widget
+    assert window.palette_widget.colors == [GREEN]
 
 
 def test_clearing_and_failures_empty_the_palette(app):
     window = MainWindow()
     window.show_analysis(stats_with_palette([RED]))
     window.clear_analysis()
-    assert window.palette_view.colors is None
+    assert window.palette_widget.colors is None
     window.show_analysis(stats_with_palette([RED]))
     window.show_analysis(None)
-    assert window.palette_view.colors is None
+    assert window.palette_widget.colors is None
 
 
 def test_stats_without_a_palette_are_fine(app):
     window = MainWindow()
     window.show_analysis(stats_with_palette(None))
-    assert window.palette_view.colors is None
+    assert window.palette_widget.colors is None
 
 
 def test_the_drop_down_tooltip_matches_the_chart_picked(app):
@@ -193,15 +193,15 @@ def test_the_drop_down_tooltip_matches_the_chart_picked(app):
     window.scope_selector.setCurrentIndex(2)
     assert "palette" in window.scope_selector.toolTip().lower() or "main colors" in window.scope_selector.toolTip().lower()
     window.scope_selector.setCurrentIndex(0)
-    assert window.scope_selector.toolTip() == window.histogram_view.toolTip()
+    assert window.scope_selector.toolTip() == window.histogram_widget.toolTip()
 
 
 def test_all_four_charts_get_the_same_height(app):
     window = MainWindow()
     window.show()
     seen = set()
-    for position, view in enumerate((window.histogram_view, window.waveform_view,
-                                     window.palette_view, window.vectorscope_view)):
+    for position, view in enumerate((window.histogram_widget, window.waveform_widget,
+                                     window.palette_widget, window.vectorscope_widget)):
         window.scope_selector.setCurrentIndex(position)
         app.processEvents()
         assert window.scope_stack.currentWidget() is view

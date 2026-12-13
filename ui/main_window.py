@@ -24,15 +24,15 @@ from core.explanations import (
 from core.motion import build_motion, motion_colors, summarize_motion
 from core.probe import probe, ProbeError
 from core.shots import detect_segment_shots
-from core.ui.barcode_view import BarcodeView
-from core.ui.histogram_view import HistogramView
-from core.ui.palette_view import PaletteView
-from core.ui.segment_picker import SegmentBand, SegmentPicker, format_time
-from core.ui.shot_list import ShotListView
-from core.ui.theme import MUTED
-from core.ui.vectorscope_view import VectorscopeView
-from core.ui.waveform_view import WaveformView
-from core.ui.widgets import (
+from ui.barcode_widget import BarcodeWidget
+from ui.histogram_widget import HistogramWidget
+from ui.palette_widget import PaletteWidget
+from ui.segment_picker import SegmentBand, SegmentPicker, format_time
+from ui.shot_list_widget import ShotListWidget
+from ui.theme import MUTED
+from ui.vectorscope_widget import VectorscopeWidget
+from ui.waveform_widget import WaveformWidget
+from ui.widget_handler import (
     Card, ChevronButton, ClapperProgressBar, ClickSlider, ElidedLabel, PreviewLabel, StepButton,
 )
 
@@ -474,9 +474,9 @@ class MainWindow(QMainWindow):
         self.motion_button = StepButton(MOTION_TEXT)
         self.motion_button.setToolTip(motion_tip)
         self.motion_button.clicked.connect(self.on_motion_clicked)
-        self.motion_view = BarcodeView()
-        self.motion_view.setToolTip(motion_tip)
-        self.motion_view.seek_requested.connect(self.frame_spin.setValue)
+        self.motion_widget = BarcodeWidget()
+        self.motion_widget.setToolTip(motion_tip)
+        self.motion_widget.seek_requested.connect(self.frame_spin.setValue)
         self.motion_status = WrappedLabel("")      # the line can be long, so it wraps and grows taller
         self.motion_status.setMinimumWidth(100)
         self.motion_status.setToolTip(motion_tip)
@@ -488,19 +488,19 @@ class MainWindow(QMainWindow):
         self.shots_button.clicked.connect(self.on_shots_clicked)
         self.shots_title = QLabel("Shot list")
         self.shots_title.setToolTip(shots_tip)
-        self.shot_list = ShotListView(width=None, beside=True, height=SHOT_TABLE_HEIGHT)
+        self.shot_list = ShotListWidget(width=None, beside=True, height=SHOT_TABLE_HEIGHT)
         self.shot_list.setToolTip(shots_tip)
         self.shot_list.seek_requested.connect(self.frame_spin.setValue)
 
         # The segment as a strip of color
-        self.barcode_view = BarcodeView()
-        self.barcode_view.setToolTip(textwrap.fill(BARCODE_HELP, width=55))
-        self.barcode_view.seek_requested.connect(self.frame_spin.setValue)
+        self.barcode_widget = BarcodeWidget()
+        self.barcode_widget.setToolTip(textwrap.fill(BARCODE_HELP, width=55))
+        self.barcode_widget.seek_requested.connect(self.frame_spin.setValue)
 
         # The same stripes as gray: how bright each moment is
-        self.brightness_view = BarcodeView()
-        self.brightness_view.setToolTip(textwrap.fill(BRIGHTNESS_BARCODE_HELP, width=55))
-        self.brightness_view.seek_requested.connect(self.frame_spin.setValue)
+        self.brightness_widget = BarcodeWidget()
+        self.brightness_widget.setToolTip(textwrap.fill(BRIGHTNESS_BARCODE_HELP, width=55))
+        self.brightness_widget.seek_requested.connect(self.frame_spin.setValue)
 
         self.frame_info = QLabel("")
         # The line under the slider can name the position in frames or in time
@@ -575,21 +575,21 @@ class MainWindow(QMainWindow):
         # heading so it lines up with "Frame analysis" on the left
         histogram_tip = textwrap.fill(HISTOGRAM_HELP, width=55)
         waveform_tip = textwrap.fill(WAVEFORM_HELP, width=55)
-        self.histogram_view = HistogramView()
-        self.histogram_view.setToolTip(histogram_tip)
-        self.waveform_view = WaveformView()
-        self.waveform_view.setToolTip(waveform_tip)
+        self.histogram_widget = HistogramWidget()
+        self.histogram_widget.setToolTip(histogram_tip)
+        self.waveform_widget = WaveformWidget()
+        self.waveform_widget.setToolTip(waveform_tip)
         palette_tip_text = textwrap.fill(PALETTE_HELP, width=55)
-        self.palette_view = PaletteView()
-        self.palette_view.set_help(palette_tip_text)
+        self.palette_widget = PaletteWidget()
+        self.palette_widget.set_help(palette_tip_text)
         vectorscope_tip = textwrap.fill(VECTORSCOPE_HELP, width=55)
-        self.vectorscope_view = VectorscopeView()
-        self.vectorscope_view.setToolTip(vectorscope_tip)
+        self.vectorscope_widget = VectorscopeWidget()
+        self.vectorscope_widget.setToolTip(vectorscope_tip)
 
         # One chart area, with a drop-down above it to pick which chart. The chart
         # is as big as the card around it allows.
-        self.chart_views = [self.histogram_view, self.waveform_view, self.palette_view,
-                            self.vectorscope_view]
+        self.chart_views = [self.histogram_widget, self.waveform_widget, self.palette_widget,
+                            self.vectorscope_widget]
         self.scope_stack = QStackedWidget()
         self.scope_stack.setMinimumHeight(ONE_VIEW_HEIGHT)
         for view in self.chart_views:
@@ -690,9 +690,9 @@ class MainWindow(QMainWindow):
         strips.setHorizontalSpacing(10)
         strips.setVerticalSpacing(6)
         for row, (name, tip, strip) in enumerate((
-                ("Color", BARCODE_HELP, self.barcode_view),
-                ("Brightness", BRIGHTNESS_BARCODE_HELP, self.brightness_view),
-                ("Motion", MOTION_HELP, self.motion_view))):
+                ("Color", BARCODE_HELP, self.barcode_widget),
+                ("Brightness", BRIGHTNESS_BARCODE_HELP, self.brightness_widget),
+                ("Motion", MOTION_HELP, self.motion_widget))):
             label = QLabel(name)
             label.setToolTip(textwrap.fill(tip, width=55))
             label.setStyleSheet(f"color: {MUTED};")
@@ -855,13 +855,13 @@ class MainWindow(QMainWindow):
         self.stop_barcode()
         self.segment_picker.clear()
         self.segment_band.clear()
-        self.barcode_view.clear("Open a video to see its color barcode")
-        self.brightness_view.clear("Open a video to see its brightness barcode")
+        self.barcode_widget.clear("Open a video to see its color barcode")
+        self.brightness_widget.clear("Open a video to see its brightness barcode")
         self.barcode_status.setText("")
         self.stop_shots()
         self.shot_list.clear("Open a video to find its shots")
         self.stop_motion()
-        self.motion_view.clear("Open a video to see its motion")
+        self.motion_widget.clear("Open a video to see its motion")
         self.motion_status.setText("")
         self.motion_frames = []
         self.shots_running = False
@@ -887,20 +887,20 @@ class MainWindow(QMainWindow):
     def clear_analysis(self):
         for label in self.analysis_fields.values():
             label.setText("-")
-        self.histogram_view.set_histogram(None)
-        self.waveform_view.set_waveform(None)
-        self.palette_view.set_palette(None)
-        self.vectorscope_view.set_vectorscope(None)
+        self.histogram_widget.set_histogram(None)
+        self.waveform_widget.set_waveform(None)
+        self.palette_widget.set_palette(None)
+        self.vectorscope_widget.set_vectorscope(None)
         self.set_hue_swatch(None)
 
     def show_analysis(self, stats):
         if stats is None:
             for label in self.analysis_fields.values():
                 label.setText("unavailable")
-            self.histogram_view.set_histogram(None)
-            self.waveform_view.set_waveform(None)
-            self.palette_view.set_palette(None)
-            self.vectorscope_view.set_vectorscope(None)
+            self.histogram_widget.set_histogram(None)
+            self.waveform_widget.set_waveform(None)
+            self.palette_widget.set_palette(None)
+            self.vectorscope_widget.set_vectorscope(None)
             self.set_hue_swatch(None)
             return
         self.analysis_fields["Brightness"].setText(f"{stats.brightness:.1f} %")
@@ -914,10 +914,10 @@ class MainWindow(QMainWindow):
         self.analysis_fields["Dominant hue"].setText(hue_text(stats.dominant_hue))
         self.set_hue_swatch(stats.dominant_hue)
         self.analysis_fields["Black bars"].setText(bars_text(stats.black_bars))
-        self.histogram_view.set_histogram(stats.histogram)
-        self.waveform_view.set_waveform(stats.waveform)
-        self.palette_view.set_palette(stats.palette)
-        self.vectorscope_view.set_vectorscope(stats.vectorscope)
+        self.histogram_widget.set_histogram(stats.histogram)
+        self.waveform_widget.set_waveform(stats.waveform)
+        self.palette_widget.set_palette(stats.palette)
+        self.vectorscope_widget.set_vectorscope(stats.vectorscope)
 
     def setup_preview(self, info):
         last = last_frame_index(info)
@@ -951,11 +951,11 @@ class MainWindow(QMainWindow):
         # until the user presses the button
         self.segment_picker.set_video(last + 1, self.info.fps)
         self.segment_band.set_total(last + 1)
-        self.barcode_view.clear("Choose a segment, then press Analyze")
-        self.brightness_view.clear("The brightness barcode appears with the color barcode")
+        self.barcode_widget.clear("Choose a segment, then press Analyze")
+        self.brightness_widget.clear("The brightness barcode appears with the color barcode")
         self.barcode_status.setText("")
         self.shot_list.clear("Press Detect shots to find the cuts")
-        self.motion_view.clear("Press Analyze motion to measure it")
+        self.motion_widget.clear("Press Analyze motion to measure it")
         self.motion_status.setText("")
         self.motion_frames = []
         self.refresh_controls()
@@ -982,10 +982,10 @@ class MainWindow(QMainWindow):
     def start_barcode(self, first, last):
         self.stop_barcode()
         total = barcode_columns(first, last)
-        self.barcode_view.begin(first, last, total, "Building the color barcode...")
-        self.barcode_view.set_position(self.wanted_index)
-        self.brightness_view.begin(first, last, total, "Building the brightness barcode...")
-        self.brightness_view.set_position(self.wanted_index)
+        self.barcode_widget.begin(first, last, total, "Building the color barcode...")
+        self.barcode_widget.set_position(self.wanted_index)
+        self.brightness_widget.begin(first, last, total, "Building the brightness barcode...")
+        self.brightness_widget.set_position(self.wanted_index)
         self.barcode_running = True
         self.refresh_controls()                     # the segment stays put meanwhile
         self.barcode_status.setText(f"Analyzing frames {first} to {last}...")
@@ -1008,8 +1008,8 @@ class MainWindow(QMainWindow):
     def cancel_barcode(self):
         self.stop_barcode()
         self.end_barcode_run()
-        self.barcode_view.clear("Cancelled. Press Analyze to build it.")
-        self.brightness_view.clear("Cancelled. Press Analyze to build it.")
+        self.barcode_widget.clear("Cancelled. Press Analyze to build it.")
+        self.brightness_widget.clear("Cancelled. Press Analyze to build it.")
         self.barcode_status.setText("Cancelled")
 
     # Goes back to the state where a new analysis can be started.
@@ -1052,12 +1052,12 @@ class MainWindow(QMainWindow):
     def start_motion(self, first, last):
         self.stop_motion()
         if last <= first:
-            self.motion_view.clear("Motion needs a segment of at least two frames")
+            self.motion_widget.clear("Motion needs a segment of at least two frames")
             self.motion_status.setText("")
             return
         total = barcode_columns(first, last)
-        self.motion_view.begin(first, last, total, "Measuring the motion...")
-        self.motion_view.set_position(self.wanted_index)
+        self.motion_widget.begin(first, last, total, "Measuring the motion...")
+        self.motion_widget.set_position(self.wanted_index)
         self.motion_status.setText("")
         self.motion_running = True
         self.refresh_controls()
@@ -1079,21 +1079,21 @@ class MainWindow(QMainWindow):
         self.stop_motion()
         self.motion_running = False
         self.refresh_controls()
-        self.motion_view.clear("Cancelled. Press Analyze motion to measure it.")
+        self.motion_widget.clear("Cancelled. Press Analyze motion to measure it.")
         self.motion_status.setText("")
 
     def on_motion_updated(self, generation, values):
         if generation == self.motion_generation:
-            self.motion_view.set_colors(motion_colors(values))
+            self.motion_widget.set_colors(motion_colors(values))
             self.motion_status.setText(
-                f"Measuring the motion: {len(values)} of {self.motion_view.total} stripes")
+                f"Measuring the motion: {len(values)} of {self.motion_widget.total} stripes")
 
     def on_motion_done(self, generation, data):
         if generation == self.motion_generation:
             self.motion_running = False
             self.refresh_controls()
             self.motion_frames = list(data.frames)
-            self.motion_view.set_colors(motion_colors(data.values, rough=data.rough))
+            self.motion_widget.set_colors(motion_colors(data.values, rough=data.rough))
             try:
                 summary = summarize_motion(data)
             except ValueError:
@@ -1105,7 +1105,7 @@ class MainWindow(QMainWindow):
         if generation == self.motion_generation:
             self.motion_running = False
             self.refresh_controls()
-            self.motion_view.set_message("The motion is not available for this segment")
+            self.motion_widget.set_message("The motion is not available for this segment")
             self.motion_status.setText("")
 
     # ---------- finding the shots of the segment ----------
@@ -1166,27 +1166,27 @@ class MainWindow(QMainWindow):
 
     def on_barcode_updated(self, generation, colors):
         if generation == self.barcode_generation:
-            self.barcode_view.set_colors(colors)
-            self.brightness_view.set_colors(brightness_colors(colors))
+            self.barcode_widget.set_colors(colors)
+            self.brightness_widget.set_colors(brightness_colors(colors))
             self.barcode_status.setText(
-                f"Analyzing frames {self.barcode_view.first_frame} to "
-                f"{self.barcode_view.last_frame}: {len(colors)} of "
-                f"{self.barcode_view.total} stripes")
+                f"Analyzing frames {self.barcode_widget.first_frame} to "
+                f"{self.barcode_widget.last_frame}: {len(colors)} of "
+                f"{self.barcode_widget.total} stripes")
 
     def on_barcode_done(self, generation, colors):
         if generation == self.barcode_generation:
-            self.barcode_view.set_colors(colors)
-            self.brightness_view.set_colors(brightness_colors(colors))
+            self.barcode_widget.set_colors(colors)
+            self.brightness_widget.set_colors(brightness_colors(colors))
             self.end_barcode_run()
             self.barcode_status.setText(
-                f"Color barcode of frames {self.barcode_view.first_frame} to "
-                f"{self.barcode_view.last_frame}")
+                f"Color barcode of frames {self.barcode_widget.first_frame} to "
+                f"{self.barcode_widget.last_frame}")
 
     def on_barcode_failed(self, generation, message):
         if generation == self.barcode_generation:
             self.end_barcode_run()
-            self.barcode_view.set_message("The color barcode is not available for this segment")
-            self.brightness_view.set_message("The brightness barcode is not available for this segment")
+            self.barcode_widget.set_message("The color barcode is not available for this segment")
+            self.brightness_widget.set_message("The brightness barcode is not available for this segment")
             self.barcode_status.setText("The analysis failed")
 
     def update_frame_label(self, index):
@@ -1207,9 +1207,9 @@ class MainWindow(QMainWindow):
         if self.info is None:
             return
         self.wanted_index = index
-        self.barcode_view.set_position(index)
-        self.brightness_view.set_position(index)
-        self.motion_view.set_position(index)
+        self.barcode_widget.set_position(index)
+        self.brightness_widget.set_position(index)
+        self.motion_widget.set_position(index)
         self.segment_band.set_position(index)
         self.shot_list.set_position(index)
         self.update_frame_label(index)       # update the text right away

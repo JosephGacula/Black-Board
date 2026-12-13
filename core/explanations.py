@@ -271,17 +271,3 @@ MOTION_HELP = (
     "smoke or flicker. Click or drag on the strip to jump to that "
     "moment."
 )
-
-
-# Shown when hovering over the Check platforms button and in its window.
-PLATFORM_HELP = (
-    "Pick the places you would post this video, such as YouTube, Instagram "
-    "Reels or TikTok, and see how well it suits each one. Every place is "
-    "checked on its picture shape (aspect ratio), resolution, length, frame "
-    "rate, file size and file type. The most important is the shape: a "
-    "landscape video posted where a vertical one is expected shows as a thin "
-    "strip with black bars, and the card says how much of the screen the "
-    "picture would fill, or how much would be cropped away to fill it. "
-    "Green means fine, yellow means it works with a catch, red means a poor "
-    "fit. The limits come from the platforms' public guides and can change."
-)

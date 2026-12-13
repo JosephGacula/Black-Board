@@ -8,7 +8,7 @@ import pytest
 from PySide6.QtWidgets import QApplication
 
 from core.analyze import BlackBars, FrameStats
-from core.ui.main_window import MainWindow, bars_text
+from ui.main_window import MainWindow, bars_text
 
 
 @pytest.fixture(scope="module")

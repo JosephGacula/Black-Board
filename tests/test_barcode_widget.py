@@ -16,10 +16,10 @@ from PySide6.QtWidgets import QApplication
 from core.barcode import barcode_columns
 from core.explanations import BARCODE_HELP, SEGMENT_HELP
 from core.probe import probe
-from core.ui.barcode_view import (
-    BACKGROUND, BARCODE_HEIGHT, MARKER, BarcodeView,
+from ui.barcode_widget import (
+    BACKGROUND, BARCODE_HEIGHT, MARKER, BarcodeWidget,
 )
-from core.ui.main_window import MainWindow
+from ui.main_window import MainWindow
 
 needs_ffmpeg = pytest.mark.skipif(
     shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None,
@@ -56,20 +56,20 @@ def rgb(bgr):
 # ---------- the widget ----------
 
 def test_widget_keeps_a_fixed_height_and_stretches_sideways(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     assert view.height() == BARCODE_HEIGHT and view.minimumWidth() >= 50
     view.resize(700, 300)
     assert view.height() == BARCODE_HEIGHT
 
 
 def test_empty_widget_is_all_background(app):
-    pixel = render(BarcodeView())
+    pixel = render(BarcodeWidget())
     for point in [(0, 0), (200, 16), (399, BARCODE_HEIGHT - 1)]:
         assert pixel(*point) == BACKGROUND_RGB
 
 
 def test_a_message_is_drawn_while_there_are_no_stripes(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.clear("Open a video to see its color barcode")
     pixel = render(view)
     seen = {pixel(x, y) for x in range(0, 400, 2) for y in range(0, 32)}
@@ -77,7 +77,7 @@ def test_a_message_is_drawn_while_there_are_no_stripes(app):
 
 
 def test_stripes_are_drawn_in_order_across_the_width(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=0, last=999, total=4)
     view.set_colors([RED, GREEN, BLUE, WHITE])
     pixel = render(view)                         # 100 pixels per stripe
@@ -88,7 +88,7 @@ def test_stripes_are_drawn_in_order_across_the_width(app):
 
 
 def test_stripes_fill_the_whole_height(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=0, last=999, total=2)
     view.set_colors([RED, BLUE])
     pixel = render(view)
@@ -96,7 +96,7 @@ def test_stripes_fill_the_whole_height(app):
 
 
 def test_stripes_not_measured_yet_stay_empty(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=0, last=999, total=4)
     view.set_colors([RED, GREEN])                # half done
     pixel = render(view)
@@ -106,7 +106,7 @@ def test_stripes_not_measured_yet_stay_empty(app):
 
 
 def test_the_barcode_fills_in_as_more_stripes_arrive(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=0, last=999, total=4)
     view.set_colors([RED])
     assert render(view)(150, 5) == BACKGROUND_RGB
@@ -115,7 +115,7 @@ def test_the_barcode_fills_in_as_more_stripes_arrive(app):
 
 
 def test_more_stripes_than_pixels_pick_the_stripe_under_each_pixel(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=0, last=9999, total=400)
     view.set_colors([(i % 256, 0, 0) for i in range(400)])
     row = view.stripe_row(100)                   # four stripes per pixel
@@ -123,7 +123,7 @@ def test_more_stripes_than_pixels_pick_the_stripe_under_each_pixel(app):
 
 
 def test_stripe_row_has_one_color_per_pixel(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=0, last=99, total=5)
     view.set_colors([RED] * 5)
     row = view.stripe_row(37)
@@ -131,7 +131,7 @@ def test_stripe_row_has_one_color_per_pixel(app):
 
 
 def test_clearing_removes_the_stripes_and_the_marker(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=0, last=999, total=2)
     view.set_colors([RED, BLUE])
     view.set_position(10)
@@ -142,7 +142,7 @@ def test_clearing_removes_the_stripes_and_the_marker(app):
 
 
 def test_set_colors_none_clears_the_stripes(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=0, last=999, total=2)
     view.set_colors([RED, BLUE])
     view.set_colors(None)
@@ -152,7 +152,7 @@ def test_set_colors_none_clears_the_stripes(app):
 # ---------- the marker ----------
 
 def test_marker_is_at_the_current_moment(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=0, last=99, total=4)
     view.set_colors([RED, GREEN, BLUE, WHITE])
     view.set_position(50)
@@ -162,7 +162,7 @@ def test_marker_is_at_the_current_moment(app):
 
 
 def test_marker_moves_with_the_frame(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=0, last=99, total=4)
     view.resize(400, BARCODE_HEIGHT)
     view.set_position(10)
@@ -172,7 +172,7 @@ def test_marker_moves_with_the_frame(app):
 
 
 def test_marker_starts_at_the_left_and_ends_at_the_right(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=0, last=99, total=4)
     view.resize(400, BARCODE_HEIGHT)
     view.set_position(0)
@@ -182,7 +182,7 @@ def test_marker_starts_at_the_left_and_ends_at_the_right(app):
 
 
 def test_there_is_no_marker_without_a_position(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=0, last=99, total=4)
     assert view.marker_x() is None
     pixel = render(view)
@@ -190,7 +190,7 @@ def test_there_is_no_marker_without_a_position(app):
 
 
 def test_marker_has_a_dark_edge_so_it_shows_on_white(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=0, last=99, total=1)
     view.set_colors([WHITE])
     view.set_position(50)
@@ -203,7 +203,7 @@ def test_marker_has_a_dark_edge_so_it_shows_on_white(app):
 # ---------- the mouse ----------
 
 def test_frame_at_maps_a_pixel_to_a_frame(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=0, last=999, total=4)
     view.resize(400, BARCODE_HEIGHT)
     assert view.frame_at(0) == 0
@@ -212,7 +212,7 @@ def test_frame_at_maps_a_pixel_to_a_frame(app):
 
 
 def test_frame_at_stays_inside_the_video(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=0, last=999, total=4)
     view.resize(400, BARCODE_HEIGHT)
     assert view.frame_at(-50) == 0
@@ -220,13 +220,13 @@ def test_frame_at_stays_inside_the_video(app):
 
 
 def test_frame_at_has_no_answer_without_a_video(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.resize(400, BARCODE_HEIGHT)
     assert view.frame_at(100) is None
 
 
 def test_clicking_asks_to_jump_to_that_moment(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=0, last=999, total=4)
     view.resize(400, BARCODE_HEIGHT)
     asked = []
@@ -236,7 +236,7 @@ def test_clicking_asks_to_jump_to_that_moment(app):
 
 
 def test_dragging_keeps_asking(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=0, last=999, total=4)
     view.resize(400, BARCODE_HEIGHT)
     asked = []
@@ -249,7 +249,7 @@ def test_dragging_keeps_asking(app):
 
 
 def test_clicking_does_nothing_without_a_video(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.resize(400, BARCODE_HEIGHT)
     asked = []
     view.seek_requested.connect(asked.append)
@@ -258,7 +258,7 @@ def test_clicking_does_nothing_without_a_video(app):
 
 
 def test_moving_the_mouse_without_a_button_does_nothing(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=0, last=999, total=4)
     view.resize(400, BARCODE_HEIGHT)
     view.setMouseTracking(True)
@@ -269,7 +269,7 @@ def test_moving_the_mouse_without_a_button_does_nothing(app):
 
 
 def test_the_pointer_shows_the_strip_can_be_clicked(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=0, last=999, total=4)
     assert view.cursor().shape() == Qt.CursorShape.PointingHandCursor
     view.clear()
@@ -279,7 +279,7 @@ def test_the_pointer_shows_the_strip_can_be_clicked(app):
 # ---------- a segment that does not start at frame 0 ----------
 
 def test_the_marker_is_placed_inside_the_segment(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=200, last=299, total=4)
     view.resize(400, BARCODE_HEIGHT)
     view.set_position(250)
@@ -287,7 +287,7 @@ def test_the_marker_is_placed_inside_the_segment(app):
 
 
 def test_there_is_no_marker_outside_the_segment(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=200, last=299, total=4)
     view.resize(400, BARCODE_HEIGHT)
     for outside in (0, 199, 300, 5000):
@@ -298,7 +298,7 @@ def test_there_is_no_marker_outside_the_segment(app):
 
 
 def test_the_marker_shows_on_the_first_and_last_frame_of_the_segment(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=200, last=299, total=4)
     view.resize(400, BARCODE_HEIGHT)
     view.set_position(200)
@@ -308,7 +308,7 @@ def test_the_marker_shows_on_the_first_and_last_frame_of_the_segment(app):
 
 
 def test_frame_at_maps_a_pixel_into_the_segment(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=200, last=1199, total=4)
     view.resize(400, BARCODE_HEIGHT)
     assert view.frame_at(0) == 200
@@ -318,7 +318,7 @@ def test_frame_at_maps_a_pixel_into_the_segment(app):
 
 
 def test_clicking_jumps_to_a_frame_of_the_segment(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=200, last=1199, total=4)
     view.resize(400, BARCODE_HEIGHT)
     asked = []
@@ -328,7 +328,7 @@ def test_clicking_jumps_to_a_frame_of_the_segment(app):
 
 
 def test_the_span_is_the_number_of_frames_in_the_segment(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     assert view.span == 0
     view.begin(first=10, last=19, total=10)
     assert view.span == 10
@@ -339,7 +339,7 @@ def test_the_span_is_the_number_of_frames_in_the_segment(app):
 
 
 def test_a_one_frame_segment_is_one_stripe_and_one_click_target(app):
-    view = BarcodeView()
+    view = BarcodeWidget()
     view.begin(first=42, last=42, total=1)
     view.set_colors([RED])
     view.resize(400, BARCODE_HEIGHT)
@@ -371,10 +371,10 @@ def test_the_barcode_sits_below_the_segment_controls(app):
     app.processEvents()
     y = lambda widget: widget.mapTo(window, QPoint(0, 0)).y()
     assert y(window.segment_picker) > y(window.frame_slider)
-    assert y(window.barcode_view) > y(window.segment_picker)
+    assert y(window.barcode_widget) > y(window.segment_picker)
     # the button that starts the analysis is in the same card, beside its strip
     assert window.strips_card.isAncestorOf(window.analyze_button)
-    assert abs(y(window.analyze_button) - y(window.barcode_view)) < 20
+    assert abs(y(window.analyze_button) - y(window.barcode_widget)) < 20
 
 
 def test_everything_fits_in_the_window(app):
@@ -389,7 +389,7 @@ def test_everything_fits_in_the_window(app):
 
 def test_the_barcode_has_an_explanation(app):
     window = MainWindow()
-    assert window.barcode_view.toolTip().replace("\n", " ") == BARCODE_HELP
+    assert window.barcode_widget.toolTip().replace("\n", " ") == BARCODE_HELP
     assert window.analyze_button.toolTip().replace("\n", " ") == BARCODE_HELP
 
 
@@ -401,9 +401,9 @@ def test_the_segment_controls_have_an_explanation(app):
 
 def test_the_barcode_starts_empty_with_a_hint(app):
     window = MainWindow()
-    assert window.barcode_view.colors is None
-    assert window.barcode_view.span == 0
-    assert "barcode" in window.barcode_view.message.lower()
+    assert window.barcode_widget.colors is None
+    assert window.barcode_widget.span == 0
+    assert "barcode" in window.barcode_widget.message.lower()
 
 
 def test_nothing_can_be_analyzed_before_a_video_is_open(app):
@@ -419,21 +419,21 @@ def test_clicking_the_barcode_moves_the_slider(app):
     window.frame_slider.setRange(0, 999)
     window.frame_spin.setRange(0, 999)
     window.info = object()                       # something is open
-    window.barcode_view.begin(first=0, last=999, total=4)
-    window.barcode_view.resize(400, BARCODE_HEIGHT)
-    window.barcode_view.seek_requested.emit(250)
+    window.barcode_widget.begin(first=0, last=999, total=4)
+    window.barcode_widget.resize(400, BARCODE_HEIGHT)
+    window.barcode_widget.seek_requested.emit(250)
     assert window.frame_slider.value() == 250 and window.frame_spin.value() == 250
 
 
 def test_a_late_result_for_another_run_is_ignored(app):
     window = MainWindow()
     window.barcode_generation = 5
-    window.barcode_view.begin(first=0, last=99, total=2)
+    window.barcode_widget.begin(first=0, last=99, total=2)
     window.on_barcode_updated(4, np.array([RED, BLUE], np.uint8))
     window.on_barcode_done(4, np.array([RED, BLUE], np.uint8))
-    assert window.barcode_view.colors is None
+    assert window.barcode_widget.colors is None
     window.on_barcode_updated(5, np.array([RED], np.uint8))
-    assert len(window.barcode_view.colors) == 1
+    assert len(window.barcode_widget.colors) == 1
 
 
 def test_stopping_makes_every_earlier_result_late(app):
@@ -445,27 +445,27 @@ def test_stopping_makes_every_earlier_result_late(app):
 
 def test_a_failure_shows_a_message_and_keeps_the_marker_working(app):
     window = MainWindow()
-    window.barcode_view.begin(first=0, last=99, total=2)
+    window.barcode_widget.begin(first=0, last=99, total=2)
     window.on_barcode_failed(window.barcode_generation, "boom")
-    assert "not available" in window.barcode_view.message
-    window.barcode_view.set_position(5)
-    assert window.barcode_view.marker_x() is not None
+    assert "not available" in window.barcode_widget.message
+    window.barcode_widget.set_position(5)
+    assert window.barcode_widget.marker_x() is not None
 
 
 def test_a_failure_for_another_run_is_ignored(app):
     window = MainWindow()
-    window.barcode_view.begin(first=0, last=99, total=2, message="Building")
+    window.barcode_widget.begin(first=0, last=99, total=2, message="Building")
     window.on_barcode_failed(window.barcode_generation - 1, "boom")
-    assert window.barcode_view.message == "Building"
+    assert window.barcode_widget.message == "Building"
 
 
 def test_clearing_the_preview_clears_the_barcode(app):
     window = MainWindow()
-    window.barcode_view.begin(first=0, last=99, total=2)
-    window.barcode_view.set_colors([RED])
+    window.barcode_widget.begin(first=0, last=99, total=2)
+    window.barcode_widget.set_colors([RED])
     generation = window.barcode_generation
     window.clear_preview()
-    assert window.barcode_view.colors is None and window.barcode_view.span == 0
+    assert window.barcode_widget.colors is None and window.barcode_widget.span == 0
     assert window.barcode_generation > generation
 
 
@@ -474,10 +474,10 @@ def test_the_slider_moves_the_marker(app):
     window.info = type("Info", (), {"fps": 30.0})()
     window.frame_slider.setRange(0, 99)
     window.frame_spin.setRange(0, 99)
-    window.barcode_view.begin(first=0, last=99, total=4)
-    window.barcode_view.resize(400, BARCODE_HEIGHT)
+    window.barcode_widget.begin(first=0, last=99, total=4)
+    window.barcode_widget.resize(400, BARCODE_HEIGHT)
     window.frame_spin.setValue(60)
-    assert window.barcode_view.position == 60
+    assert window.barcode_widget.position == 60
     assert window.segment_band.position == 60
 
 
@@ -515,8 +515,8 @@ def test_opening_a_video_does_not_analyze_anything(app, red_then_blue):
     open_clip(window, red_then_blue)
     wait_for(window, app)
     assert window.barcode_thread is None and not window.barcode_running
-    assert window.barcode_view.colors is None
-    assert "segment" in window.barcode_view.message.lower()
+    assert window.barcode_widget.colors is None
+    assert "segment" in window.barcode_widget.message.lower()
     assert window.analyze_button.isEnabled()
     assert window.analyze_button.text() == "Analyze color barcode"
 
@@ -539,10 +539,10 @@ def test_pressing_analyze_builds_the_barcode_of_the_whole_video(app, red_then_bl
     window.analyze_button.click()
     assert window.barcode_running and window.analyze_button.text() == "Cancel"
     wait_for(window, app)
-    colors = window.barcode_view.colors
+    colors = window.barcode_widget.colors
     assert len(colors) == barcode_columns(0, 119)
     assert colors[0][2] > 200 and colors[-1][0] > 200            # red, then blue
-    image = window.barcode_view.grab().toImage()                 # as drawn on screen
+    image = window.barcode_widget.grab().toImage()                 # as drawn on screen
     left = image.pixelColor(int(image.width() * 0.1), 5)
     right = image.pixelColor(int(image.width() * 0.9), 5)
     assert left.red() > 200 and right.blue() > 200
@@ -556,10 +556,10 @@ def test_pressing_analyze_uses_only_the_chosen_segment(app, red_then_blue):
     window.segment_picker.end_spin.setValue(110)
     window.analyze_button.click()
     wait_for(window, app)
-    colors = window.barcode_view.colors
+    colors = window.barcode_widget.colors
     assert len(colors) == barcode_columns(65, 110)
     assert all(stripe[0] > 200 and stripe[2] < 60 for stripe in colors)   # all blue
-    assert (window.barcode_view.first_frame, window.barcode_view.last_frame) == (65, 110)
+    assert (window.barcode_widget.first_frame, window.barcode_widget.last_frame) == (65, 110)
 
 
 @needs_ffmpeg
@@ -610,10 +610,10 @@ def test_cancel_drops_the_half_built_barcode(app, red_then_blue):
     assert not window.barcode_running
     assert window.analyze_button.text() == "Analyze color barcode"
     assert window.segment_picker.isEnabled()
-    assert window.barcode_view.colors is None
+    assert window.barcode_widget.colors is None
     assert "Cancelled" in window.barcode_status.text()
     wait_for(window, app)
-    assert window.barcode_view.colors is None           # late results ignored
+    assert window.barcode_widget.colors is None           # late results ignored
 
 
 @needs_ffmpeg
@@ -621,10 +621,10 @@ def test_cancel_clears_stripes_that_had_already_arrived(app, red_then_blue):
     window = MainWindow()
     open_clip(window, red_then_blue)
     window.analyze_button.click()
-    window.barcode_view.set_colors([RED, GREEN])        # some stripes are in
+    window.barcode_widget.set_colors([RED, GREEN])        # some stripes are in
     window.analyze_button.click()                       # cancel
-    assert window.barcode_view.colors is None
-    assert window.barcode_view.span == 0
+    assert window.barcode_widget.colors is None
+    assert window.barcode_widget.span == 0
     wait_for(window, app)
 
 
@@ -635,12 +635,12 @@ def test_analyzing_again_replaces_the_old_barcode(app, red_then_blue):
     window.segment_picker.set_segment(0, 50)
     window.analyze_button.click()
     wait_for(window, app)
-    assert window.barcode_view.last_frame == 50
+    assert window.barcode_widget.last_frame == 50
     window.segment_picker.set_segment(70, 119)
     window.analyze_button.click()
     wait_for(window, app)
-    assert (window.barcode_view.first_frame, window.barcode_view.last_frame) == (70, 119)
-    assert all(stripe[0] > 200 for stripe in window.barcode_view.colors)
+    assert (window.barcode_widget.first_frame, window.barcode_widget.last_frame) == (70, 119)
+    assert all(stripe[0] > 200 for stripe in window.barcode_widget.colors)
 
 
 @needs_ffmpeg
@@ -651,8 +651,8 @@ def test_the_barcode_keeps_its_segment_when_the_boxes_change_later(app, red_then
     window.analyze_button.click()
     wait_for(window, app)
     window.segment_picker.start_spin.setValue(0)         # picks a new segment
-    assert (window.barcode_view.first_frame, window.barcode_view.last_frame) == (70, 119)
-    assert window.barcode_view.colors is not None
+    assert (window.barcode_widget.first_frame, window.barcode_widget.last_frame) == (70, 119)
+    assert window.barcode_widget.colors is not None
 
 
 @needs_ffmpeg
@@ -662,7 +662,7 @@ def test_opening_another_video_drops_the_old_barcode(app, red_then_blue):
     window.analyze_button.click()
     window.clear_preview()                      # what choose_file does first
     wait_for(window, app)
-    assert window.barcode_view.colors is None
+    assert window.barcode_widget.colors is None
     assert not window.barcode_running
     assert not window.analyze_button.isEnabled()
     assert not window.segment_picker.isEnabled()

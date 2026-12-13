@@ -26,7 +26,7 @@ def palette_tip(colors):
                      for number, color in enumerate(colors, start=1))
 
 
-class PaletteView(QWidget):
+class PaletteWidget(QWidget):
     """Draws one tile for each color, and a strip showing their shares.
 
     The tiles are all the same size so every color is easy to see and read.

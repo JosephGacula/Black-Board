@@ -60,7 +60,7 @@ def waveform_picture(counts, width, height):
     return picture
 
 
-class WaveformView(QWidget):
+class WaveformWidget(QWidget):
     """Draws the brightness of the picture across its width."""
 
     def __init__(self, parent=None):

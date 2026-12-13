@@ -37,7 +37,7 @@ def bar_heights(counts, height):
     return np.minimum(counts / scale, 1.0) * height
 
 
-class HistogramView(QWidget):
+class HistogramWidget(QWidget):
     """Draws 256 bars: black on the left, white on the right."""
 
     def __init__(self, parent=None):

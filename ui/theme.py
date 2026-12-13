@@ -12,7 +12,8 @@ ON_ACCENT = "#0a0a0a"
 BUTTON = "#1d1d1f"
 BUTTON_HOVER = "#2a2a2d"
 BUTTON_DOWN = "#161617"
-BUSY = "#c98a1b"          # a step that is running and can be cancelled
+BUSY = "#3a3a3e"          # a step that is running and can be cancelled (a dim gray)
+BUSY_TEXT = "#b4b4ba"
 DISABLED_TEXT = "#5a5a5f"
 
 STYLE_SHEET = f"""
@@ -21,7 +22,7 @@ QPushButton {{ background-color: {BUTTON}; color: {TEXT}; border: 1px solid {CAR
                border-radius: 6px; padding: 4px 12px; }}
 QPushButton:hover {{ background-color: {BUTTON_HOVER}; }}
 QPushButton:pressed {{ background-color: {BUTTON_DOWN}; }}
-QPushButton[busy="true"] {{ background-color: {BUSY}; color: {ON_ACCENT}; border-color: {BUSY}; }}
+QPushButton[busy="true"] {{ background-color: {BUSY}; color: {BUSY_TEXT}; border-color: {BUSY}; }}
 QPushButton:disabled {{ color: {DISABLED_TEXT}; background-color: {CARD}; }}
 QSlider::groove:horizontal {{ height: 4px; background: {CARD_BORDER}; border-radius: 2px; }}
 QSlider::sub-page:horizontal {{ background: {ACCENT}; border-radius: 2px; }}

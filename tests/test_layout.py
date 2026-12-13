@@ -15,14 +15,14 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel
 
 from core.probe import probe
-from core.ui import theme
-from core.ui.main_window import (
+from ui import theme
+from ui.main_window import (
     LABEL_UNITS, ONE_VIEW_HEIGHT, SCOPE_NAMES, SHOT_TABLE_HEIGHT, UNIT_FRAMES, UNIT_TIME,
     EMPTY_PREVIEW_TEXT, LEFT_W, WINDOW_H, WINDOW_W, MainWindow,
 )
-from core.ui.segment_picker import SegmentPicker
-from core.ui.shot_list import LIST_WIDTH, SUMMARY_WIDTH, ShotListView
-from core.ui.widgets import (
+from ui.segment_picker import SegmentPicker
+from ui.shot_list_widget import LIST_WIDTH, SUMMARY_WIDTH, ShotListWidget
+from ui.widget_handler import (
     POINT, Card, ChevronButton, ClapperProgressBar, ElidedLabel, PreviewLabel, StepButton,
 )
 
@@ -143,10 +143,10 @@ def test_each_analysis_button_is_beside_its_own_strip(app):
     color = where(window.analyze_button, window).y() + window.analyze_button.height() // 2
     motion = where(window.motion_button, window).y() + window.motion_button.height() // 2
     strip = lambda view: where(view, window).y() + view.height() // 2
-    assert abs(color - strip(window.barcode_view)) <= 20
-    assert abs(motion - strip(window.motion_view)) <= 20
-    assert where(window.analyze_button, window).x() > where(window.barcode_view, window).x()
-    assert where(window.motion_button, window).x() > where(window.motion_view, window).x()
+    assert abs(color - strip(window.barcode_widget)) <= 20
+    assert abs(motion - strip(window.motion_widget)) <= 20
+    assert where(window.analyze_button, window).x() > where(window.barcode_widget, window).x()
+    assert where(window.motion_button, window).x() > where(window.motion_widget, window).x()
 
 
 def test_the_chart_fills_the_rest_of_the_left_column(app):
@@ -154,8 +154,8 @@ def test_the_chart_fills_the_rest_of_the_left_column(app):
     bottom = lambda w: where(w, window).y() + w.height()
     assert bottom(window.views_card) >= window.height() - 12 - 4
     assert bottom(window.analysis_card) < where(window.views_card, window).y()
-    assert window.views_card.isAncestorOf(window.histogram_view)
-    assert window.histogram_view.height() > 3 * ONE_VIEW_HEIGHT
+    assert window.views_card.isAncestorOf(window.histogram_widget)
+    assert window.histogram_widget.height() > 3 * ONE_VIEW_HEIGHT
 
 
 def test_the_left_column_is_metadata_then_frame_analysis_then_views(app):
@@ -195,9 +195,9 @@ def test_the_pieces_are_in_their_cards(app):
     assert inside(window.preview, window.preview_card)
     assert inside(window.frame_slider, window.preview_card)
     assert inside(window.segment_picker, window.preview_card)
-    assert inside(window.barcode_view, window.strips_card)
-    assert inside(window.brightness_view, window.strips_card)
-    assert inside(window.motion_view, window.strips_card)
+    assert inside(window.barcode_widget, window.strips_card)
+    assert inside(window.brightness_widget, window.strips_card)
+    assert inside(window.motion_widget, window.strips_card)
     assert inside(window.motion_status, window.strips_card)
     assert inside(window.scope_stack, window.views_card)
     assert inside(window.scope_selector, window.views_card)
@@ -231,14 +231,14 @@ def test_the_card_titles(app):
 
 def test_the_three_strips_are_named_and_line_up(app):
     window = shown(app)
-    rows = {where(v, window).y(): v for v in (window.barcode_view, window.brightness_view,
-                                              window.motion_view)}
+    rows = {where(v, window).y(): v for v in (window.barcode_widget, window.brightness_widget,
+                                              window.motion_widget)}
     assert len(rows) == 3
-    assert window.barcode_view.width() == window.brightness_view.width() == window.motion_view.width()
+    assert window.barcode_widget.width() == window.brightness_widget.width() == window.motion_widget.width()
     names = [l.text() for l in window.strips_card.findChildren(QLabel)]
     for name in ("Color", "Brightness", "Motion"):
         assert name in names
-    assert where(window.motion_status, window).y() > where(window.motion_view, window).y()
+    assert where(window.motion_status, window).y() > where(window.motion_widget, window).y()
 
 
 def test_the_window_fits_when_it_opens(app):
@@ -291,12 +291,12 @@ def test_the_shot_list_sits_under_the_segment_analysis_with_its_numbers_beside_i
 
 
 def test_the_shot_list_has_three_shapes(app):
-    assert ShotListView().table.width() == LIST_WIDTH                  # the default is unchanged
-    assert ShotListView().table.minimumHeight() == ShotListView().table.maximumHeight()
-    assert ShotListView(grow=True).table.maximumHeight() > 190
-    assert ShotListView(width=300).table.width() == 300
-    assert ShotListView(width=300).summary.width() == 300
-    beside = ShotListView(width=None, beside=True, height=111)
+    assert ShotListWidget().table.width() == LIST_WIDTH                  # the default is unchanged
+    assert ShotListWidget().table.minimumHeight() == ShotListWidget().table.maximumHeight()
+    assert ShotListWidget(grow=True).table.maximumHeight() > 190
+    assert ShotListWidget(width=300).table.width() == 300
+    assert ShotListWidget(width=300).summary.width() == 300
+    beside = ShotListWidget(width=None, beside=True, height=111)
     assert beside.table.height() == 111 and beside.summary.width() == SUMMARY_WIDTH
 
 
@@ -380,7 +380,7 @@ def test_a_dropped_file_is_read_and_shown(app, tmp_path):
 def test_the_file_dialog_and_dropping_share_the_same_path(app, tmp_path, monkeypatch):
     path = tmp_path / "chosen.mp4"
     make_clip(path)
-    import core.ui.main_window as module
+    import ui.main_window as module
     monkeypatch.setattr(module.QFileDialog, "getOpenFileName", lambda *a, **k: (str(path), ""))
     window = shown(app)
     window.open_button.click()
@@ -389,7 +389,7 @@ def test_the_file_dialog_and_dropping_share_the_same_path(app, tmp_path, monkeyp
 
 
 def test_cancelling_the_file_dialog_does_nothing(app, monkeypatch):
-    import core.ui.main_window as module
+    import ui.main_window as module
     monkeypatch.setattr(module.QFileDialog, "getOpenFileName", lambda *a, **k: ("", ""))
     window = shown(app)
     window.open_button.click()
@@ -716,8 +716,8 @@ def pick(window, app, position):
 def test_one_chart_is_shown_at_a_time_and_it_grows_with_the_card(app):
     window = shown(app)
     assert window.scope_selector.currentIndex() == 0
-    assert views_shown(window) == [window.histogram_view]
-    assert window.histogram_view.height() >= ONE_VIEW_HEIGHT
+    assert views_shown(window) == [window.histogram_widget]
+    assert window.histogram_widget.height() >= ONE_VIEW_HEIGHT
     for position in range(len(SCOPE_NAMES)):
         pick(window, app, position)
         assert views_shown(window) == [window.chart_views[position]]
@@ -785,7 +785,7 @@ def is_gray(color):
 def test_highlights_are_a_light_gray_not_blue(app):
     assert is_gray(theme.ACCENT) and QColor(theme.ACCENT).lightness() > 150
     assert QColor(theme.ON_ACCENT).lightness() < 40            # dark text on it
-    from core.ui.segment_picker import BAND_SEGMENT
+    from ui.segment_picker import BAND_SEGMENT
     assert is_gray(BAND_SEGMENT.name()) and BAND_SEGMENT.lightness() > 120
     palette = theme.make_palette()
     from PySide6.QtGui import QPalette
@@ -884,7 +884,7 @@ def test_a_null_picture_is_ignored(app):
 
 def test_the_picture_is_bigger_in_a_bigger_window(app):
     import numpy as np
-    from core.ui.main_window import frame_to_qimage
+    from ui.main_window import frame_to_qimage
     from PySide6.QtGui import QPixmap
     window = shown(app)
     window.normal_picture = QPixmap.fromImage(frame_to_qimage(np.full((720, 1280, 3), 90, np.uint8)))
@@ -901,7 +901,7 @@ def test_the_picture_is_bigger_in_a_bigger_window(app):
 
 def test_the_preview_picture_is_made_at_the_larger_size(app):
     import numpy as np
-    from core.ui.main_window import PREVIEW_H, PREVIEW_W, shrink_for_preview
+    from ui.main_window import PREVIEW_H, PREVIEW_W, shrink_for_preview
     assert PREVIEW_W >= 1280 and PREVIEW_H >= 720
     assert shrink_for_preview(np.zeros((1000, 1500, 3), np.uint8)).shape == (720, 1080, 3)
     assert shrink_for_preview(np.zeros((360, 640, 3), np.uint8)).shape == (360, 640, 3)    # never enlarged
